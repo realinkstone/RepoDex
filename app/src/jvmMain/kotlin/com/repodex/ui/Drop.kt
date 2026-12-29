@@ -1,6 +1,5 @@
 package com.repodex.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -98,7 +97,7 @@ fun DropLine(text: String, picked: Boolean, count: Int? = null, many: Boolean = 
 @Composable
 fun InkCheck(picked: Boolean, round: Boolean = false) {
     val shape = if (round) CircleShape else RoundedCornerShape(5.dp)
-    val fill by animateColorAsState(if (picked) Ink.Accent else Color.Transparent, tween(120), label = "check")
+    val fill = fadeTo(if (picked) Ink.Accent else Color.Transparent, 120)
     Box(Modifier.size(16.dp).clip(shape).background(fill).border(1.dp, if (picked) Color.Transparent else Ink.Line2, shape), contentAlignment = Alignment.Center) {
         if (picked) Icon(InkIcons.Check, null, Modifier.size(11.dp), tint = Ink.OnAccent)
     }

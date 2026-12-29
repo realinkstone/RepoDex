@@ -1,7 +1,10 @@
 package com.repodex.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material.ripple.RippleAlpha
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -248,6 +251,11 @@ fun RepoDexTheme(content: @Composable () -> Unit) {
         surfaceContainerHighest = Ink.Neutral,
     )
     CompositionLocalProvider(LocalDensity provides density) {
-        MaterialTheme(colorScheme = scheme) { InkDrop(dark, content) }
+        MaterialTheme(colorScheme = scheme) {
+            CompositionLocalProvider(LocalRippleConfiguration provides RippleConfiguration(Ink.Accent, Touch)) { InkDrop(dark, content) }
+        }
     }
 }
+
+// Every control draws its own hover, so the press is all that is left to the ripple.
+private val Touch = RippleAlpha(draggedAlpha = 0f, focusedAlpha = 0.08f, hoveredAlpha = 0f, pressedAlpha = 0.10f)

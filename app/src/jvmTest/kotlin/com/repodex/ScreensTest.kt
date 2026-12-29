@@ -44,11 +44,22 @@ class ScreensTest {
         clock.run(300)
         assertTrue(Ink.dark)
         PrefsStore.update { it.copy(theme = "light") }
-        listOf(300, 260, 120, 160, 700).forEachIndexed { at, millis -> keep(clock.run(millis), "drop-$at") }
+        // The page the ink uncovers is the new theme from its first frame, with nothing left to fade.
+        var waited = 0
+        while (Ink.dark && waited < 2000) {
+            clock.run(16)
+            waited += 16
+        }
+        val first = clock.run(64)
+        keep(first, "drop-first")
+        val early = Bitmap.makeFromImage(first)
+        listOf(16, 160, 700).forEachIndexed { at, millis -> keep(clock.run(millis), "drop-$at") }
         val last = clock.run(400)
         assertTrue(!Ink.dark)
         val pixels = Bitmap.makeFromImage(last)
         assertEquals(0xFFF8F3E7.toInt(), pixels.getColor(890, 590), "the page is paper to its corner")
+        val middle = (440..460 step 2).flatMap { x -> (290..310 step 2).map { y -> x to y } }
+        assertTrue(middle.all { (x, y) -> early.getColor(x, y) == pixels.getColor(x, y) }, "no color is still fading under the ink")
         scene.close()
         scope.cancel()
     }

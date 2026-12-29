@@ -1,6 +1,5 @@
 package com.repodex.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -224,7 +223,7 @@ fun KitButton(
 @Composable
 fun InkToggle(checked: Boolean, modifier: Modifier = Modifier) {
     val at by animateDpAsState(if (checked) 16.dp else 0.dp, tween(180), label = "knob")
-    val fill by animateColorAsState(if (checked) Ink.Accent else Ink.Neutral, tween(180), label = "track")
+    val fill = fadeTo(if (checked) Ink.Accent else Ink.Neutral, 180)
     Box(modifier.width(38.dp).height(22.dp).clip(PillShape).background(fill).border(1.dp, if (checked) Color.Transparent else Ink.Line2, PillShape).padding(3.dp)) {
         Box(Modifier.offset(x = at).size(16.dp).clip(CircleShape).background(if (checked) Ink.OnAccent else Ink.Text3))
     }
@@ -268,7 +267,7 @@ fun VLine(modifier: Modifier = Modifier) {
 @Composable
 fun Choice(text: String, picked: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val hover = rememberHover()
-    val fill by animateColorAsState(if (picked) Ink.Text1 else if (hover.isOn()) Ink.Neutral else Color.Transparent, tween(140), label = "choice")
+    val fill = fadeTo(if (picked) Ink.Text1 else if (hover.isOn()) Ink.Neutral else Color.Transparent, 140)
     Text(
         text,
         modifier
@@ -323,7 +322,7 @@ fun Field(
     val latest by rememberUpdatedState(onChange)
     val touch = remember { MutableInteractionSource() }
     val focused by touch.collectIsFocusedAsState()
-    val edge by animateColorAsState(if (focused) Ink.Accent.copy(alpha = 0.7f) else Ink.Line2, tween(120), label = "edge")
+    val edge = fadeTo(if (focused) Ink.Accent.copy(alpha = 0.7f) else Ink.Line2, 120)
     LaunchedEffect(value) { if (state.text.toString() != value) state.setTextAndPlaceCursorAtEnd(value) }
     LaunchedEffect(state) { snapshotFlow { state.text.toString() }.collect { latest(it) } }
     BasicTextField(

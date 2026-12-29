@@ -1,6 +1,5 @@
 package com.repodex.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -30,7 +29,7 @@ import androidx.compose.ui.unit.dp
 fun Door(title: String, about: String, icon: ImageVector, open: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val hover = rememberHover()
     val on = hover.isOn() || open
-    val edge by animateColorAsState(if (on) Ink.Accent.copy(alpha = 0.6f) else Ink.Line, tween(140), label = "edge")
+    val edge = fadeTo(if (on) Ink.Accent.copy(alpha = 0.6f) else Ink.Line, 140)
     val tilt by animateFloatAsState(if (hover.isOn()) -6f else 0f, tween(200), label = "tilt")
     Column(
         modifier.clip(CardShape).background(Ink.Raised).border(1.dp, edge, CardShape).hoverable(hover.source).clickable(onClick = onClick)

@@ -35,6 +35,7 @@ import com.repodex.core.Alerts
 import com.repodex.core.Engine
 import com.repodex.core.PrefsStore
 import com.repodex.ui.AppState
+import com.repodex.ui.Ink
 import com.repodex.ui.Keys
 import com.repodex.ui.Mark
 import com.repodex.ui.Motion
@@ -44,6 +45,7 @@ import com.repodex.ui.Screen
 import com.repodex.ui.Shell
 import com.repodex.ui.editor.Item
 import com.repodex.ui.screenOfDigit
+import com.repodex.ui.window.MacLook
 import com.repodex.ui.window.ResizeHandles
 import com.repodex.ui.window.WindowBar
 import com.repodex.ui.window.drawnFrame
@@ -139,6 +141,9 @@ fun main(args: Array<String>) {
             },
         ) {
             remember(window) { paperTitleBar(window) }
+            val prefs by PrefsStore.prefs.collectAsState()
+            // A picked theme sets the look when the ink lands, and the computer's own needs nothing.
+            LaunchedEffect(prefs.theme, Ink.dark) { MacLook.set(if (prefs.theme == "system") null else Ink.dark) }
             LaunchedEffect(window) { window.minimumSize = Dimension(900, 600) }
             val opened by app.opened.collectAsState()
             RepoDexTheme {

@@ -1,7 +1,6 @@
 package com.repodex.ui
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -259,7 +258,7 @@ private fun SideItem(app: AppState, screen: Screen, small: Boolean, modifier: Mo
     val tilt by animateFloatAsState(if (on && !picked) -6f else 0f, tween(200), label = "tilt")
     val badge = badgeOf(app, screen)
     val key = if (screen == Screen.Alerts) Keys.short("Ctrl+,") else keyOf(screen)
-    val tint by animateColorAsState(if (picked) Ink.Accent else if (on) Ink.Text1 else Ink.Text3, tween(120), label = "tint")
+    val tint = fadeTo(if (picked) Ink.Accent else if (on) Ink.Text1 else Ink.Text3, 120)
     val tile: @Composable () -> Unit = {
         Box {
             Box(

@@ -27,8 +27,8 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.skiaCanvas
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.skiaCanvas
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
@@ -36,11 +36,11 @@ import com.repodex.core.PrefsStore
 import com.sun.jna.Library
 import com.sun.jna.Native
 import com.sun.jna.ptr.IntByReference
+import java.util.concurrent.TimeUnit
+import kotlin.math.hypot
 import org.jetbrains.skia.FilterBlurMode
 import org.jetbrains.skia.MaskFilter
 import org.jetbrains.skia.Paint
-import java.util.concurrent.TimeUnit
-import kotlin.math.hypot
 
 private val FallCurve = CubicBezierEasing(0.55f, 0f, 0.9f, 0.45f)
 private val SplatCurve = CubicBezierEasing(0f, 0f, 0.58f, 1f)

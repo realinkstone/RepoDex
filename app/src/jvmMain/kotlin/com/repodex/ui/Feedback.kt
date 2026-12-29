@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,6 +48,10 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
+// A color that fades to its next one. A new theme is there at once, as the drop already shows the change.
+@Composable
+fun fadeTo(color: Color, millis: Int): Color = key(Ink.dark) { animateColorAsState(color, tween(millis), label = "fade").value }
+
 // A hover state for anything clickable, with the fill it should take.
 class Hover {
     val source = MutableInteractionSource()
@@ -54,7 +59,7 @@ class Hover {
     @Composable
     fun fill(rest: Color, hovered: Color): Color {
         val on by source.collectIsHoveredAsState()
-        return animateColorAsState(if (on) hovered else rest, tween(110), label = "hover").value
+        return fadeTo(if (on) hovered else rest, 110)
     }
 
     @Composable

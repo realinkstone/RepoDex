@@ -1,6 +1,5 @@
 package com.repodex.ui.screens
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -71,6 +70,7 @@ import com.repodex.ui.Stamp
 import com.repodex.ui.Tone
 import com.repodex.ui.TopInset
 import com.repodex.ui.VLine
+import com.repodex.ui.fadeTo
 import com.repodex.ui.rememberHover
 import java.io.File
 import kotlinx.coroutines.selects.select
@@ -105,7 +105,7 @@ fun SourceCard(app: AppState, repo: Opened, s: LocalSource, report: SourceReport
     val e = s.entry
     val hover = rememberHover()
     val on = hover.isOn()
-    val edge by animateColorAsState(if (picked) Ink.Accent.copy(alpha = 0.7f) else if (on) Ink.Text3.copy(alpha = 0.6f) else Ink.Line, tween(130), label = "edge")
+    val edge = fadeTo(if (picked) Ink.Accent.copy(alpha = 0.7f) else if (on) Ink.Text3.copy(alpha = 0.6f) else Ink.Line, 130)
     Column(
         Modifier.fillMaxWidth().height(108.dp).clip(CardShape).background(if (picked) Ink.Picked else Color.Transparent).background(if (picked) Color.Transparent else Ink.Raised)
             .border(1.dp, edge, CardShape).hoverable(hover.source).clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand)

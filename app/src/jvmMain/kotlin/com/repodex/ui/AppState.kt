@@ -4,28 +4,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.repodex.engine.repo.LocalSource
 import com.repodex.core.CheckAll
 import com.repodex.core.ConsoleLog
 import com.repodex.core.Engine
+import com.repodex.core.Git
 import com.repodex.core.NetworkLog
 import com.repodex.core.Opened
 import com.repodex.core.PrefsStore
+import com.repodex.core.RepoFetch
 import com.repodex.core.Schedule
 import com.repodex.core.SourceSession
-import com.repodex.ui.editor.OpenFile
-import com.repodex.ui.screens.PlayState
-import com.repodex.core.Git
-import com.repodex.core.RepoFetch
 import com.repodex.core.Workspace
 import com.repodex.core.Workspaces
+import com.repodex.engine.repo.LocalSource
+import com.repodex.ui.editor.OpenFile
+import com.repodex.ui.screens.PlayState
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.io.File
+import kotlinx.coroutines.withContext
 
 // The screens on the left bar.
 enum class Screen(val title: String, val icon: ImageVector) {
