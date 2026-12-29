@@ -109,9 +109,10 @@ fun Stamp(text: String, tone: Tone, modifier: Modifier = Modifier) {
     )
 }
 
+// The small capitals over a group, or in line with other things when it has no gap under it.
 @Composable
-fun Label(text: String, modifier: Modifier = Modifier) {
-    Text(text.uppercase(), modifier.padding(bottom = 7.dp), style = Ink.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+fun Label(text: String, modifier: Modifier = Modifier, gap: Dp = 7.dp) {
+    Text(text.uppercase(), modifier.padding(bottom = gap), style = Ink.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable

@@ -6,6 +6,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -16,8 +17,9 @@ import java.net.InetSocketAddress
 import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedQueue
 
-// Picking in the person's own web browser: RepoDex serves the fetched page on a local address only this computer can open.
-class BrowserPick(private val bar: Boolean = true) : PickWindow {
+// Picking on the fetched page, which RepoDex serves on a local address only this computer can open.
+// The page inside RepoDex and a tab of the person's own browser can show it at the same time.
+class BrowserPick : PickWindow {
     private var server: HttpServer? = null
     private var ended = CompletableDeferred<Unit>()
     private val events = ConcurrentLinkedQueue<PickEvent>()
@@ -35,10 +37,15 @@ class BrowserPick(private val bar: Boolean = true) : PickWindow {
 
     @Volatile private var reveal: List<String> = emptyList()
 
+    @Volatile private var dark = PickScript.dark
+
     override val open: Boolean get() = server != null
 
-    // The address to open in the browser.
+    // The address the page inside RepoDex opens. The question stands above it there.
     val address: String get() = "http://127.0.0.1:${server?.address?.port ?: 0}/t/$token/page"
+
+    // The address for a web browser, where the page carries the question itself.
+    val browserAddress: String get() = "$address?bar=1"
 
     override suspend fun open(url: String, html: String) {
         update(url, html)
@@ -67,6 +74,7 @@ class BrowserPick(private val bar: Boolean = true) : PickWindow {
 
     override suspend fun update(message: JsonObject) {
         if ("ask" in message) lastAsk = message
+        (message["dark"] as? JsonPrimitive)?.booleanOrNull?.let { dark = it }
         seq++
         menu = JsonObject(lastAsk + message + ("seq" to JsonPrimitive(seq))).toString()
     }
@@ -82,7 +90,7 @@ class BrowserPick(private val bar: Boolean = true) : PickWindow {
     private fun answer(exchange: HttpExchange) {
         val path = exchange.requestURI.path.substringAfter("/t/$token/")
         when {
-            path == "page" -> send(exchange, "text/html; charset=utf-8", page())
+            path == "page" -> send(exchange, "text/html; charset=utf-8", page(bar = exchange.requestURI.query.orEmpty() == "bar=1"))
             path == "img" -> {
                 val address = exchange.requestURI.rawQuery.orEmpty().substringAfter("u=").substringBefore('&').let { java.net.URLDecoder.decode(it, Charsets.UTF_8) }
                 val picture = address.takeIf { it.startsWith("http") }?.let { PagePictures.get(it, url) }
@@ -103,8 +111,9 @@ class BrowserPick(private val bar: Boolean = true) : PickWindow {
     }
 
     // The page as the source sees it: no scripts, links pointing at the site, pictures through RepoDex, and the pick script added.
-    private fun page(): String {
+    private fun page(bar: Boolean): String {
         val doc = org.jsoup.Jsoup.parse(html, url)
+        LateParts.settle(doc)
         doc.select("script, base, noscript, meta[http-equiv~=(?i)content-security-policy]").remove()
         doc.select("source[srcset]").remove()
         val base = "http://127.0.0.1:${server?.address?.port}/t/$token"
@@ -122,7 +131,7 @@ class BrowserPick(private val bar: Boolean = true) : PickWindow {
         head.prependElement("meta").attr("name", "referrer").attr("content", "no-referrer")
         head.prependElement("base").attr("href", url)
         head.prependElement("meta").attr("charset", "utf-8")
-        doc.body().appendElement("script").appendChild(org.jsoup.nodes.DataNode(PickScript.make(base, version, seq, reveal, (lastAsk["ask"] as? JsonPrimitive)?.content.orEmpty(), bar)))
+        doc.body().appendElement("script").appendChild(org.jsoup.nodes.DataNode(PickScript.make(base, version, seq, reveal, (lastAsk["ask"] as? JsonPrimitive)?.content.orEmpty(), bar, dark)))
         return doc.outerHtml()
     }
 

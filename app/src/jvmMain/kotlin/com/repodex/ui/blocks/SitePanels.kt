@@ -1,6 +1,5 @@
 package com.repodex.ui.blocks
 
-import com.repodex.ui.InkIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,17 +27,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.repodex.engine.net.HostRules
-import com.repodex.engine.net.HttpRequest
-import com.repodex.engine.net.SourceHttp
 import com.repodex.core.Engine
 import com.repodex.core.blocks.Feed
 import com.repodex.core.blocks.Templates
+import com.repodex.engine.net.HostRules
+import com.repodex.engine.net.HttpRequest
+import com.repodex.engine.net.SourceHttp
 import com.repodex.ui.Body
 import com.repodex.ui.Choice
 import com.repodex.ui.Corner
 import com.repodex.ui.Field
+import com.repodex.ui.Heading
 import com.repodex.ui.Ink
+import com.repodex.ui.InkIcons
 import com.repodex.ui.KitButton
 import com.repodex.ui.Label
 import com.repodex.ui.Panel
@@ -63,7 +64,7 @@ fun StartPanel(state: BlocksState) {
         Column(Modifier.widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(InkIcons.Blocks, null, Modifier.size(22.dp), tint = Ink.Accent)
-                Text("Make ${state.source.entry.name} with blocks", style = Ink.body.copy(fontWeight = FontWeight.Medium))
+                Heading("Make ${state.source.entry.name} with blocks", size = 30)
             }
             Body("Each method becomes a chain of blocks: fetch a page, make a list, read fields. Every block shows what it gives right away. Click parts of the site to get blocks for them. Saving writes a plain index.js that runs in every app, so nothing of RepoDex is needed later.", color = Ink.Text2)
             if (state.index.isFile) Body("This source has an index.js. Saving blocks replaces it, and RepoDex keeps the old one in its backups folder.", color = Ink.Warn)

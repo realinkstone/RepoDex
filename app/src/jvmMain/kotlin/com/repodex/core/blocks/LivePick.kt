@@ -20,7 +20,7 @@ class LivePick(private val helper: WebHelper) : PickWindow {
 
     override val open: Boolean get() = page != null
 
-    private val Script = PickScript.make(null, 0, 0)
+    private val script = PickScript.make(null, 0, 0)
 
     override suspend fun open(url: String, html: String) {
         close()
@@ -36,8 +36,8 @@ class LivePick(private val helper: WebHelper) : PickWindow {
             return
         }
         page = made
-        helper.ask("first", mapOf("page" to JsonPrimitive(made), "script" to JsonPrimitive(Script)))
-        quiet("eval", mapOf("page" to JsonPrimitive(made), "script" to JsonPrimitive("$Script; true")))
+        helper.ask("first", mapOf("page" to JsonPrimitive(made), "script" to JsonPrimitive(script)))
+        quiet("eval", mapOf("page" to JsonPrimitive(made), "script" to JsonPrimitive("$script; true")))
     }
 
     // Waits until the person closes the window.

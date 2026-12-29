@@ -56,6 +56,7 @@ object InkIcons {
     val Download: ImageVector = draw("M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14")
     val Drop: ImageVector = draw("M12 3C12 3 5.5 10.5 5.5 15a6.5 6.5 0 0 0 13 0C18.5 10.5 12 3 12 3ZM8.8 15.2a3.2 3.2 0 0 0 2.7 3")
     val External: ImageVector = draw("M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4")
+    val Eye: ImageVector = draw("M3 12c2.2-4 5.3-6 9-6s6.8 2 9 6c-2.2 4-5.3 6-9 6s-6.8-2-9-6ZM9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0")
     val File: ImageVector = draw("M13.5 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5ZM13.5 3.5v5h5")
     val FileText: ImageVector = draw(
         "M13.5 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5ZM13.5 3.5v5h5M8" +

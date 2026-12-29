@@ -1,19 +1,24 @@
 package com.repodex.ui.blocks
 
-import com.repodex.ui.InkIcons
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,75 +29,121 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.repodex.core.Browser
+import com.repodex.core.blocks.Ask
 import com.repodex.core.blocks.BlockCode
 import com.repodex.core.blocks.IntoBlock
+import com.repodex.core.blocks.Method
 import com.repodex.core.blocks.PagePick
+import com.repodex.core.blocks.PageView
+import com.repodex.core.blocks.PickScript
 import com.repodex.core.blocks.Suggest
 import com.repodex.core.blocks.Suggestion
+import com.repodex.ui.AppState
 import com.repodex.ui.Body
 import com.repodex.ui.Choice
 import com.repodex.ui.Corner
+import com.repodex.ui.EmptyState
 import com.repodex.ui.Field
+import com.repodex.ui.HLine
+import com.repodex.ui.IconAction
 import com.repodex.ui.Ink
+import com.repodex.ui.InkIcons
 import com.repodex.ui.KitButton
 import com.repodex.ui.Label
 import com.repodex.ui.Mono
 import com.repodex.ui.Panel
+import com.repodex.ui.PillShape
 import com.repodex.ui.editor.CodeStyle
 import org.jsoup.nodes.Element
 
 enum class PanelTab(val title: String) { Page("Page"), Suggest("Suggestions"), Parts("Parts"), Find("Find text"), Code("Code") }
 
-// The page a fetch block got: pick a part of it, by list, by text or in the real site, and get blocks for it.
+// The page a fetch block got, like a small browser: its tabs, its address, the question to answer and the page itself.
 @Composable
-fun PagePanel(state: BlocksState, modifier: Modifier) {
+fun PagePanel(app: AppState, state: BlocksState, modifier: Modifier) {
     val view = state.page()
     val doc = remember(view?.second?.html) { state.document() }
     val choose = { e: Element -> state.pick(e) }
-    Panel(modifier.fillMaxSize()) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Column(Modifier.weight(1f)) {
-                Label(view?.let { "page of block ${it.first + 1}" } ?: "no page yet")
-                Body(view?.second?.url ?: "Run a fetch block to pick parts of its page.", color = Ink.Text2, maxLines = 1)
-            }
-            KitButton("Open in my browser", InkIcons.External, enabled = view != null) { state.openLive(PickMode.Browser) }
-            if (Browser.helper != null) KitButton("Site window", InkIcons.Pointer, enabled = view != null) { state.openLive(PickMode.Site) }
-            if (state.liveOpen && state.liveMode != PickMode.Inside) KitButton("Stop", InkIcons.Close) { state.closeLive() }
-        }
-        if (state.ask() == null && state.tab != PanelTab.Page) Row(
-            Modifier.fillMaxWidth().padding(top = 6.dp).clip(Corner).background(Ink.Accent.copy(alpha = 0.10f)).padding(horizontal = 8.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text("➜", style = Ink.small.copy(color = Ink.Accent))
-            Body(IntoBlock.about(state.chain(), state.target()), Modifier.weight(1f), color = Ink.Text1)
-        }
-        if (state.liveMode == PickMode.Browser) state.liveAddress?.let { address ->
-            SelectionContainer { Body("Also open in your browser at $address", color = Ink.Text3) }
-        }
-        LaunchedEffect(state.tab, view?.second?.url) {
-            if (state.tab == PanelTab.Page && view != null && !state.liveOpen) state.openLive(PickMode.Inside)
-        }
-        val ask = state.ask()
-        LaunchedEffect(state.method, ask?.id, state.liveOpen) { state.pushAsk() }
-        Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    val ask = state.ask()
+    val onSite = state.liveMode == PickMode.Site
+    // The page opens by itself, and again after the site window was closed.
+    LaunchedEffect(state.tab, view?.second?.url, state.liveOpen, state.openingSite) {
+        if (state.tab == PanelTab.Page && view != null && !state.liveOpen && !state.openingSite) state.openLive(PickMode.Page)
+    }
+    LaunchedEffect(state.method, ask?.id, state.liveOpen) { state.pushAsk() }
+    LaunchedEffect(Ink.dark) {
+        PickScript.dark = Ink.dark
+        state.themeChanged()
+    }
+    Panel(modifier.fillMaxSize(), padding = 0.dp) {
+        Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
             PanelTab.entries.forEach { t -> Choice(if (t == PanelTab.Suggest && state.suggestions.isNotEmpty()) "${t.title} ${state.suggestions.size}" else t.title, state.tab == t) { state.tab = t } }
         }
-        when (state.tab) {
-            PanelTab.Page -> if (view == null) {
-                Body("Run a fetch block first. Its page shows here, and clicking a part of it puts it into the block marked clicks go here.", color = Ink.Text3)
-            } else if (state.liveMode == PickMode.Site) {
-                Body("Picking happens in the site window now. Press Stop to pick here again.", color = Ink.Text3)
+        AddressBar(state, view)
+        HLine()
+        if (state.tab == PanelTab.Page) {
+            if (view == null) {
+                EmptyState(InkIcons.Globe, "No page yet", "Press Run. The page a fetch block gets shows here, and a click on any part of it fills the blocks.")
             } else {
                 AskBar(state, ask)
-                SitePane(state.liveAddress, Modifier.fillMaxWidth().weight(1f).padding(top = 4.dp).clip(Corner))
+                Box(Modifier.fillMaxWidth().weight(1f).padding(start = 8.dp, end = 8.dp, bottom = 8.dp), contentAlignment = Alignment.Center) {
+                    when {
+                        state.openingSite -> Waiting("Opening the site window")
+                        onSite -> EmptyState(InkIcons.Pointer, "Picking in the site window", "Click parts of the real site there. What fits them shows on the page and under Suggestions.") {
+                            KitButton("Pick here again", InkIcons.Undo, primary = true) { state.closeLive() }
+                        }
+                        else -> SitePane(state.liveAddress, app.palette, Modifier.fillMaxSize()) { state.openInBrowser() }
+                    }
+                }
             }
-            PanelTab.Suggest -> Suggestions(state)
-            PanelTab.Parts -> if (doc == null) Body("No page yet", color = Ink.Text3) else Parts(state, doc, choose)
-            PanelTab.Find -> if (doc == null) Body("No page yet", color = Ink.Text3) else Finder(doc, state, choose)
-            PanelTab.Code -> CodeView(state)
+            return@Panel
+        }
+        Column(Modifier.fillMaxSize().padding(14.dp)) {
+            if (ask == null) Row(
+                Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(Corner).background(Ink.Picked).padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(InkIcons.ArrowRight, null, Modifier.size(14.dp), tint = Ink.Accent)
+                Body(IntoBlock.about(state.chain(), state.target()), Modifier.weight(1f), color = Ink.Text1)
+            }
+            when (state.tab) {
+                PanelTab.Suggest -> Suggestions(state)
+                PanelTab.Parts -> if (doc == null) Body("No page yet", color = Ink.Text3) else Parts(state, doc, choose)
+                PanelTab.Find -> if (doc == null) Body("No page yet", color = Ink.Text3) else Finder(doc, state, choose)
+                PanelTab.Code -> CodeView(state)
+                PanelTab.Page -> Unit
+            }
+        }
+    }
+}
+
+// Where the page came from, and the other places to pick from it.
+@Composable
+private fun AddressBar(state: BlocksState, view: Pair<Int, PageView>?) {
+    Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.weight(1f).height(32.dp).clip(PillShape).background(Ink.Bg).border(1.dp, Ink.Line, PillShape).padding(start = 12.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(InkIcons.Globe, null, Modifier.size(14.dp), tint = Ink.Text3)
+            Mono(view?.second?.url ?: "no page yet", Modifier.weight(1f), color = if (view != null) Ink.Text1 else Ink.Text3, maxLines = 1)
+            if (view != null) Label("block ${view.first + 1}", gap = 0.dp)
+            IconAction(InkIcons.Refresh, "Fetch it again", enabled = view != null, size = 26) { state.refetch() }
+            IconAction(InkIcons.Eye, "Show the parts the site hides", enabled = state.liveOpen, size = 26) { state.revealHidden() }
+            IconAction(InkIcons.External, "Open in my browser", enabled = state.liveOpen && state.liveMode == PickMode.Page, size = 26) { state.openInBrowser() }
+        }
+        when {
+            state.liveMode == PickMode.Site -> KitButton("Close site window", InkIcons.Close) { state.closeLive() }
+            Browser.helper != null -> KitButton(if (state.openingSite) "Opening" else "Site window", InkIcons.Pointer, enabled = view != null && !state.openingSite) {
+                state.tab = PanelTab.Page
+                state.openLive(PickMode.Site)
+            }
         }
     }
 }
@@ -101,11 +152,11 @@ fun PagePanel(state: BlocksState, modifier: Modifier) {
 private fun Suggestions(state: BlocksState) {
     val e = state.picked
     if (e == null) {
-        Body("Click a part under Parts or Find text, or press Pick in my browser and click any part of the page there. RepoDex then offers blocks for it here and on the page.", color = Ink.Text3)
+        Body("Right-click a part of the page, or pick one under Parts or Find text. RepoDex then offers what it can become.", color = Ink.Text3)
         return
     }
     val doc = state.document()
-    Column(Modifier.fillMaxWidth().clip(Corner).background(Ink.Bg).padding(8.dp)) {
+    Column(Modifier.fillMaxWidth().clip(Corner).background(Ink.Bg).border(1.dp, Ink.Line, Corner).padding(10.dp)) {
         Label("picked <${e.tagName()}>")
         Mono(doc?.let { PagePick.first(it, e) } ?: e.cssSelector(), color = Ink.Accent, maxLines = 2)
         Body(e.text().take(160).ifBlank { PagePick.take(e, "image") ?: "(no text)" }, color = Ink.Text2, maxLines = 3)
@@ -119,9 +170,13 @@ private fun Suggestions(state: BlocksState) {
 @Composable
 fun SuggestionCard(s: Suggestion, use: () -> Unit) {
     var done by remember(s) { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().clip(Corner).background(Ink.Raised).padding(8.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(
+        Modifier.fillMaxWidth().clip(Corner).background(Ink.Raised).border(1.dp, Ink.Line, Corner).padding(10.dp),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(s.title, style = Ink.body)
+            Text(s.title, style = Ink.body.copy(fontWeight = FontWeight.SemiBold))
             Body(s.detail, color = Ink.Text3, maxLines = 2)
             s.sample.take(3).forEach { Mono(it, color = Ink.Text2, maxLines = 1) }
         }
@@ -152,7 +207,7 @@ private fun Parts(state: BlocksState, doc: org.jsoup.nodes.Document, choose: (El
 @Composable
 private fun Finder(doc: org.jsoup.nodes.Document, state: BlocksState, choose: (Element) -> Unit) {
     var text by remember { mutableStateOf("") }
-    val found = remember(doc, text) { PagePick.find(doc, text, list = state.method != com.repodex.core.blocks.Method.Details) }
+    val found = remember(doc, text) { PagePick.find(doc, text, list = state.method != Method.Details) }
     Field(text, { text = it }, Modifier.fillMaxWidth(), placeholder = "type text you see on the site, like a title")
     LazyColumn(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         items(found) { e ->
@@ -169,7 +224,7 @@ private fun Finder(doc: org.jsoup.nodes.Document, state: BlocksState, choose: (E
 private fun CodeView(state: BlocksState) {
     val code = remember(state.doc) { state.doc?.let(BlockCode::write).orEmpty() }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Label("index.js as it will be saved, plain JavaScript any app can run", Modifier.weight(1f))
+        Label("index.js as it will be saved, plain JavaScript any app can run", Modifier.weight(1f), gap = 0.dp)
         KitButton("Copy", InkIcons.Copy) { com.repodex.ui.Files.copy(code) }
     }
     SelectionContainer {
@@ -177,24 +232,34 @@ private fun CodeView(state: BlocksState) {
     }
 }
 
-// The one thing to click now, big, with Skip. After a click it says what was taken.
+// The one thing to click now, with Skip. After a click it says what was taken.
 @Composable
-private fun AskBar(state: BlocksState, ask: com.repodex.core.blocks.Ask?) {
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp).clip(Corner).background(if (ask != null) Ink.Accent.copy(alpha = 0.14f) else Ink.Raised).padding(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(ask?.prompt ?: "${state.method.title} has what it needs. Right-click any part to see every choice. ${IntoBlock.about(state.chain(), state.target())}", Modifier.weight(1f), style = Ink.body.copy(color = Ink.Text1))
-            if (ask != null) KitButton("Skip") { state.skipAsk() }
-            KitButton("Show hidden parts") { state.revealHidden() }
-        }
-        state.said?.let { (text, ok) -> Body(text, color = if (ok) Ink.Ok else Ink.Bad, maxLines = 3) }
-        if (state.method == com.repodex.core.blocks.Method.Search) {
-            var pasted by remember { mutableStateOf("") }
-            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Field(pasted, { pasted = it }, Modifier.weight(1f), placeholder = "Search not right? Click the site's search box, or paste a search results address here", mono = true)
-                KitButton("Use", enabled = pasted.contains("://")) {
-                    state.pasteResults(pasted)
-                    pasted = ""
+private fun AskBar(state: BlocksState, ask: Ask?) {
+    var searching by remember(state) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 10.dp, top = 9.dp, bottom = 9.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(8.dp).clip(CircleShape).background(if (ask != null) Ink.Accent else Ink.Ok))
+            Column(Modifier.weight(1f)) {
+                Text(ask?.prompt ?: "${state.method.title} has what it needs.", style = Ink.body.copy(fontWeight = FontWeight.SemiBold))
+                val said = state.said
+                when {
+                    said != null -> Text(said.first, style = Ink.small.copy(color = if (said.second) Ink.Ok else Ink.Bad), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    ask == null -> Text("Right-click any part to see every choice. ${IntoBlock.about(state.chain(), state.target())}", style = Ink.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
+            }
+            if (state.method == Method.Search) KitButton(if (searching) "Close" else "Set the search") { searching = !searching }
+            if (ask != null) KitButton("Skip") { state.skipAsk() }
+        }
+        if (searching && state.method == Method.Search) {
+            var pasted by remember { mutableStateOf("") }
+            val use = {
+                state.pasteResults(pasted)
+                pasted = ""
+                searching = false
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Field(pasted, { pasted = it }, Modifier.weight(1f), placeholder = "Click the site's search box, or paste the address of its results", mono = true, onDone = { if ("://" in pasted) use() })
+                KitButton("Use", primary = true, enabled = "://" in pasted, onClick = use)
             }
         }
     }

@@ -1,14 +1,12 @@
 package com.repodex.ui.blocks
 
-import com.repodex.ui.InkIcons
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
@@ -27,15 +25,16 @@ import com.repodex.core.blocks.Sample
 import com.repodex.ui.AppState
 import com.repodex.ui.Body
 import com.repodex.ui.Choice
-import com.repodex.ui.Corner
 import com.repodex.ui.Field
 import com.repodex.ui.Ink
+import com.repodex.ui.InkIcons
 import com.repodex.ui.KitButton
 import com.repodex.ui.Label
+import com.repodex.ui.Panel
 import com.repodex.ui.Pill
 import com.repodex.ui.ScreenBar
+import com.repodex.ui.Stamp
 import com.repodex.ui.Tone
-import androidx.compose.ui.draw.clip
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -91,28 +90,18 @@ fun BlocksScreen(app: AppState) {
             if (converting) StartPanel(state) else ChoosePanel(state, newSource = { making = true }, convert = { converting = true })
             return
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Method.entries.forEach { m ->
-                val mark = when (stepWorks(state.outcomes[m], m)) {
-                    null -> ""
-                    false -> "  ✕"
-                    true -> "  ✓"
-                }
-                Choice(m.title + mark, !site && state.method == m) {
-                    site = false
-                    state.method = m
-                    if (state.outcomes[m] == null) state.schedule(0)
-                }
-            }
-            Choice("Site and feeds", site) { site = true }
+        Steps(state, site, { site = true }) { m ->
+            site = false
+            state.method = m
+            if (state.outcomes[m] == null) state.schedule(0)
         }
         if (site) {
             SitePanel(state)
             return
         }
-        Row(Modifier.weight(1f).padding(start = 12.dp, end = 12.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Chain(app, state, Modifier.weight(1.15f))
-            PagePanel(state, Modifier.weight(if (state.tab == PanelTab.Page) 1.45f else 1f))
+        Row(Modifier.weight(1f).padding(start = 26.dp, end = 22.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Chain(app, state, Modifier.weight(1f))
+            PagePanel(app, state, Modifier.weight(1.25f))
         }
     }
 }
@@ -122,12 +111,12 @@ private fun Chain(app: AppState, state: BlocksState, modifier: Modifier) {
     val chain = state.chain()
     val kinds = BlockCode.kinds(chain)
     val out = state.outcomes[state.method]
-    LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    LazyColumn(modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item { Guide(state) }
         item { SampleRow(app, state) }
         item { AddBlock(false) { b -> state.edit(listOf(b) + chain) } }
         itemsIndexed(chain, key = { _, b -> b.id }) { i, block ->
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 BlockCard(
                     index = i,
                     block = block,
@@ -164,8 +153,8 @@ private fun SampleRow(app: AppState, state: BlocksState) {
     val m = state.method
     val sample = state.sample(m)
     val set = { s: Sample -> state.samples[m] = s; state.schedule(600) }
-    Row(Modifier.fillMaxWidth().clip(Corner).background(Ink.Bg).padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Label("try with")
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Label("try with", gap = 0.dp)
         when (m) {
             Method.Search -> {
                 Field(sample.query, { set(sample.copy(query = it)) }, Modifier.weight(1f), placeholder = "search words, empty to browse")
@@ -184,21 +173,23 @@ private fun SampleRow(app: AppState, state: BlocksState) {
 @Composable
 private fun ResultCard(state: BlocksState) {
     val out = state.outcomes[state.method] ?: return
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp).clip(Corner).background(Ink.Raised).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Panel(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Label("${state.method.js} gives back", Modifier.weight(1f))
+            Label("${state.method.js} gives back", Modifier.weight(1f), gap = 0.dp)
             val fails = out.issues.count { it.severity.name == "Fail" }
             when {
-                out.error != null -> Pill("failed", Tone.Bad)
-                fails > 0 -> Pill("$fails problems", Tone.Bad)
-                out.issues.isNotEmpty() -> Pill("${out.issues.size} notes", Tone.Warn)
-                else -> Pill("the apps can read it", Tone.Ok)
+                out.error != null -> Stamp("failed", Tone.Bad)
+                fails > 0 -> Stamp(if (fails == 1) "1 problem" else "$fails problems", Tone.Bad)
+                out.issues.isNotEmpty() -> Stamp(if (out.issues.size == 1) "1 note" else "${out.issues.size} notes", Tone.Warn)
+                else -> Stamp("the apps can read it", Tone.Ok)
             }
             Body("${out.millis} ms", color = Ink.Text3)
         }
         out.error?.let { Body(it, color = Ink.Bad) }
         out.issues.forEach { Body("${it.path.ifBlank { "result" }} ${it.message}", color = if (it.severity.name == "Fail") Ink.Bad else Ink.Warn) }
         out.result?.let { Body(com.repodex.ui.screens.describe(it), color = Ink.Text2) }
-        Row(Modifier.padding(top = 2.dp)) { Body("The made index.js runs with no RepoDex. See it under Code.", Modifier.width(420.dp), color = Ink.Text3) }
+        Body("The index.js it makes runs without RepoDex. See it under Code.", color = Ink.Text3)
+        }
     }
 }

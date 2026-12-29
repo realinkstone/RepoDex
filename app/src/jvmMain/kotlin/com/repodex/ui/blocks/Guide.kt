@@ -1,12 +1,11 @@
 package com.repodex.ui.blocks
 
-import com.repodex.ui.InkIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,16 +20,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.repodex.core.blocks.Fetch
 import com.repodex.core.blocks.Got
+import com.repodex.core.blocks.MakeList
 import com.repodex.core.blocks.Method
 import com.repodex.core.blocks.RunOutcome
-import com.repodex.ui.Corner
+import com.repodex.ui.CardShape
+import com.repodex.ui.Choice
 import com.repodex.ui.Ink
+import com.repodex.ui.InkIcons
 import com.repodex.ui.KitButton
+import com.repodex.ui.PillShape
+import com.repodex.ui.rememberHover
 import kotlinx.serialization.json.JsonObject
 
 // What to do next, worked out from the last run: one plain sentence and the one button that does it.
@@ -48,11 +52,11 @@ private fun mark(out: RunOutcome?, method: Method): Mark = when {
     else -> Mark.Ok
 }
 
-// True when a step gives real data, false when it does not, null before it ran.
-fun stepWorks(out: RunOutcome?, method: Method): Boolean? = when (mark(out, method)) {
-    Mark.Todo -> null
-    Mark.Ok -> true
-    Mark.Bad -> false
+// A list that takes every link of the page gives results too, so a step only counts once its list knows what repeats.
+private fun mark(state: BlocksState, method: Method): Mark {
+    val found = mark(state.outcomes[method], method)
+    val open = state.doc?.chain(method).orEmpty().any { it is MakeList && it.on && it.css.isBlank() }
+    return if (found == Mark.Ok && open) Mark.Todo else found
 }
 
 private fun results(out: RunOutcome) = Got.results(out)
@@ -63,39 +67,57 @@ private fun pages(out: RunOutcome) = Got.pages(out)
 
 private fun has(o: JsonObject?, key: String) = Got.has(o, key)
 
-// The four steps along the top, and under them the next thing to do.
+// The four steps in a row, joined by a line of ink, with how each one stands. The site's own settings sit at the end.
+@Composable
+fun Steps(state: BlocksState, site: Boolean, openSite: () -> Unit, open: (Method) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Method.entries.forEachIndexed { i, m ->
+            if (i > 0) Box(Modifier.width(16.dp).height(1.dp).background(if (mark(state, Method.entries[i - 1]) == Mark.Ok) Ink.Ok else Ink.Line2))
+            Step(i + 1, m, mark(state, m), state.running == m, !site && state.method == m) { open(m) }
+        }
+        Box(Modifier.weight(1f))
+        Choice("Site and feeds", site, onClick = openSite)
+    }
+}
+
+@Composable
+private fun Step(number: Int, method: Method, mark: Mark, running: Boolean, picked: Boolean, onClick: () -> Unit) {
+    val hover = rememberHover()
+    val tone = when (mark) {
+        Mark.Ok -> Ink.Ok
+        Mark.Bad -> Ink.Bad
+        Mark.Todo -> if (picked) Ink.Accent else Ink.Text3
+    }
+    Row(
+        Modifier.clip(PillShape).background(if (picked) Ink.Picked else hover.fill(Color.Transparent, Ink.Neutral)).hoverable(hover.source).clickable(onClick = onClick)
+            .pointerHoverIcon(PointerIcon.Hand).padding(start = 5.dp, end = 13.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(Modifier.size(24.dp).clip(CircleShape).background(tone.copy(alpha = 0.12f)).border(1.dp, tone.copy(alpha = 0.5f), CircleShape), contentAlignment = Alignment.Center) {
+            when {
+                running -> Icon(InkIcons.Drop, "Running", Modifier.size(12.dp), tint = Ink.Accent)
+                mark == Mark.Ok -> Icon(InkIcons.Check, "Works", Modifier.size(13.dp), tint = tone)
+                mark == Mark.Bad -> Icon(InkIcons.Close, "Not yet", Modifier.size(11.dp), tint = tone)
+                else -> Text("$number", style = Ink.serif(15).copy(color = tone))
+            }
+        }
+        Text(method.title, style = Ink.action.copy(color = if (picked) Ink.Text1 else Ink.Text2), maxLines = 1)
+    }
+}
+
+// The next thing to do for this step, in one sentence with the button that does it.
 @Composable
 fun Guide(state: BlocksState) {
     val next = next(state)
-    Column(Modifier.fillMaxWidth().clip(Corner).border(1.dp, Ink.Accent.copy(alpha = 0.35f), Corner).background(Ink.Raised).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Method.entries.forEachIndexed { i, m ->
-                val mk = mark(state.outcomes[m], m)
-                Row(Modifier.clip(Corner).clickable { state.method = m; if (state.outcomes[m] == null) state.schedule(0) }.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(20.dp).clip(CircleShape).background(
-                            when (mk) {
-                                Mark.Ok -> Ink.Ok
-                                Mark.Bad -> Ink.Bad
-                                Mark.Todo -> if (state.method == m) Ink.Accent else Ink.Neutral
-                            },
-                        ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(if (mk == Mark.Ok) "✓" else "${i + 1}", style = Ink.label.copy(color = if (mk == Mark.Todo && state.method != m) Ink.Text2 else Ink.OnAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold))
-                    }
-                    Text(m.title.substringBefore(" and"), Modifier.padding(start = 6.dp), style = Ink.small.copy(color = if (state.method == m) Ink.Text1 else Ink.Text2, fontWeight = if (state.method == m) FontWeight.Medium else FontWeight.Normal))
-                }
-                Box(Modifier.width(18.dp).height(1.dp).background(if (i < 3) Ink.Line2 else Color.Transparent))
-            }
-            val allOk = Method.entries.all { mark(state.outcomes[it], it) == Mark.Ok }
-            Text("Save", Modifier.padding(start = 4.dp), style = Ink.small.copy(color = if (allOk) Ink.Ok else Ink.Text3))
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(InkIcons.Bulb, null, Modifier.size(16.dp), tint = Ink.Warn)
-            Text(next.text, Modifier.weight(1f), style = Ink.body)
-            if (next.button != null && next.act != null) KitButton(next.button, primary = true, onClick = next.act)
-        }
+    Row(
+        Modifier.fillMaxWidth().clip(CardShape).background(Ink.Picked).border(1.dp, Ink.Accent.copy(alpha = 0.3f), CardShape).padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(11.dp),
+    ) {
+        Icon(InkIcons.Bulb, null, Modifier.size(17.dp), tint = Ink.Accent)
+        Text(next.text, Modifier.weight(1f), style = Ink.body)
+        if (next.button != null && next.act != null) KitButton(next.button, primary = true, onClick = next.act)
     }
 }
 
@@ -107,20 +129,25 @@ private fun next(state: BlocksState): Next {
     val go = { to: Method -> { state.method = to; if (state.outcomes[to] == null) state.schedule(0) } }
     if (state.running == m) return Next("Running ${m.title.lowercase()}…")
     if (out == null) return Next("Press Run to try ${m.title.lowercase()}.", "Run") { state.schedule(0) }
-    val searchOk = mark(state.outcomes[Method.Search], Method.Search) == Mark.Ok
+    val searchOk = mark(state, Method.Search) == Mark.Ok
     if (m != Method.Search && !searchOk && state.samples[m]?.id.isNullOrBlank()) {
         return Next("Search has to work first, it gives the title to try here.", "Go to Search", go(Method.Search))
     }
     state.ask()?.takeUnless { out.error != null && chain.getOrNull(out.failedAt ?: -1) is Fetch }?.let { a ->
         val page = { state.tab = PanelTab.Page }
-        return if (state.tab == PanelTab.Page) Next("${a.prompt} Do it in the page on the right.", "Skip") { state.skipAsk() } else Next("${a.prompt} Do it in the page on the right.", "Show the page", page)
+        // The page asks the question itself while it shows, so here it is only said where to look.
+        return when {
+            state.liveMode == PickMode.Site -> Next("Answer in the site window. ${a.prompt}")
+            state.tab == PanelTab.Page -> Next("Pick on the page to the right. RepoDex asks for one part at a time and fills the blocks for you.")
+            else -> Next(a.prompt, "Show the page", page)
+        }
     }
     out.error?.let { error ->
         val at = out.failedAt
         val block = at?.let { chain.getOrNull(it) }
         val blocked = block is Fetch && Regex("HTTP (403|429|503)|Just a moment|challenge", RegexOption.IGNORE_CASE).containsMatchIn(error)
         if (blocked && block.browser) {
-            return Next("The site still blocks it inside the browser. Open Pick on the site or wait a minute, then press Run.")
+            return Next("The site still blocks it inside the browser. Open the site window, or wait a minute and press Run.")
         }
         if (blocked) {
             return if (com.repodex.core.Browser.helper != null) {
@@ -164,7 +191,7 @@ private fun next(state: BlocksState): Next {
         Method.Pages -> when {
             pages(out) == 0 -> Next("No pages yet. Click one page picture in Parts or on the site, then Use \"Use these pictures as the pages\". If there are no pictures in Parts, turn on Use the browser in block 1.", "Open Parts") { state.tab = PanelTab.Parts }
             fail != null -> Next("${fail.path} ${fail.message}")
-            Method.entries.all { mark(state.outcomes[it], it) == Mark.Ok } -> Next("All four work. Save to write index.js, then Check this source on the Sources page.", if (state.dirty || state.handEdited) "Save" else null) { state.save() }
+            Method.entries.all { mark(state, it) == Mark.Ok } -> Next("All four work. Save to write index.js, then Check this source on the Sources page.", if (state.dirty || state.handEdited) "Save" else null) { state.save() }
             else -> Next("${pages(out)} pages found. Go back to any step with a red mark.")
         }
     }

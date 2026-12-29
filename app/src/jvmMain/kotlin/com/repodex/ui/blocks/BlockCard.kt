@@ -1,9 +1,9 @@
 package com.repodex.ui.blocks
 
-import com.repodex.ui.InkIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +23,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.repodex.core.blocks.Block
 import com.repodex.core.blocks.BlockCode
@@ -39,11 +40,23 @@ import com.repodex.core.blocks.Method
 import com.repodex.core.blocks.Script
 import com.repodex.core.blocks.StepView
 import com.repodex.ui.Body
+import com.repodex.ui.CardShape
 import com.repodex.ui.Choice
-import com.repodex.ui.Corner
 import com.repodex.ui.Field
+import com.repodex.ui.IconAction
 import com.repodex.ui.Ink
+import com.repodex.ui.InkIcons
+import com.repodex.ui.InkMenu
+import com.repodex.ui.InkToggle
+import com.repodex.ui.KitButton
 import com.repodex.ui.Label
+import com.repodex.ui.MenuLine
+import com.repodex.ui.PillShape
+import com.repodex.ui.Stamp
+import com.repodex.ui.Tip
+import com.repodex.ui.Tone
+import com.repodex.ui.fadeTo
+import com.repodex.ui.rememberHover
 
 private fun icon(block: Block): ImageVector = when (block) {
     is Fetch -> InkIcons.Globe
@@ -74,29 +87,28 @@ fun BlockCard(
     onPage: () -> Unit,
     onTarget: () -> Unit,
 ) {
-    val edge = when {
-        target -> Ink.Accent
-        focused -> Ink.Accent.copy(alpha = 0.35f)
-        else -> Ink.Line
-    }
-    Column(Modifier.fillMaxWidth().clip(Corner).border(if (target) 2.dp else 1.dp, edge, Corner).background(Ink.Raised)) {
-        Row(Modifier.fillMaxWidth().clickable(enabled = canTarget, onClick = onTarget).padding(start = 10.dp, end = 6.dp, top = 7.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("${index + 1}", style = Ink.label)
-            Icon(icon(block), null, Modifier.size(15.dp), tint = if (block.on) Ink.Accent else Ink.Text3)
-            Text(BlockCode.title(block), style = Ink.body.copy(fontWeight = FontWeight.Medium, color = if (block.on) Ink.Text1 else Ink.Text3))
-            if (input != Kind.Nothing && block !is Fetch) Label("gets ${input.title}")
-            Box(Modifier.weight(1f))
-            if (target) {
-                Text("clicks go here", Modifier.clip(Corner).background(Ink.Accent).padding(horizontal = 7.dp, vertical = 2.dp), style = Ink.label.copy(color = Ink.OnAccent))
-            } else if (canTarget) {
-                Text("click to put picks here", style = Ink.label.copy(color = Ink.Text3))
+    val edge = fadeTo(if (target) Ink.Accent else if (focused) Ink.Line2 else Ink.Line, 140)
+    Column(Modifier.fillMaxWidth().clip(CardShape).border(if (target) 1.5.dp else 1.dp, edge, CardShape).background(Ink.Raised)) {
+        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+            Text("${index + 1}", style = Ink.serif(26).copy(color = if (block.on) Ink.Accent else Ink.Text3))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Icon(icon(block), null, Modifier.size(15.dp), tint = if (block.on) Ink.Text1 else Ink.Text3)
+                    Text(BlockCode.title(block), style = Ink.body.copy(fontWeight = FontWeight.SemiBold, color = if (block.on) Ink.Text1 else Ink.Text3), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (input != Kind.Nothing && block !is Fetch) Text("Gets ${input.title}", style = Ink.small.copy(color = Ink.Text3), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Choice(if (block.on) "on" else "off", block.on) { change(block.turned(!block.on)) }
-            Tool(InkIcons.ArrowUp, "Move up") { move(-1) }
-            Tool(InkIcons.ArrowDown, "Move down") { move(1) }
-            Tool(InkIcons.Trash, "Remove") { change(null) }
+            if (target) Stamp("clicks go here", Tone.Accent) else if (canTarget) KitButton("Put clicks here", onClick = onTarget)
+            Tip(if (block.on) "Turn this block off" else "Turn this block on", below = true) {
+                InkToggle(block.on, Modifier.clip(PillShape).clickable { change(block.turned(!block.on)) }.pointerHoverIcon(PointerIcon.Hand))
+            }
+            Row {
+                IconAction(InkIcons.ArrowUp, "Move up", Ink.Text3, size = 26) { move(-1) }
+                IconAction(InkIcons.ArrowDown, "Move down", Ink.Text3, size = 26) { move(1) }
+                IconAction(InkIcons.Trash, "Remove this block", Ink.Text3, size = 26) { change(null) }
+            }
         }
-        Column(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 9.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             when (block) {
                 is Fetch -> FetchEditor(block, method, change)
                 is MakeList -> {
@@ -107,7 +119,7 @@ fun BlockCard(
                 is MakeValues -> FieldLine(block.read, page, method, named = false, remove = null) { change(block.copy(read = it)) }
                 is Keep -> KeepEditor(block, change)
                 is Script -> {
-                    Label("v is the value so far, \$ the last page, input has query, page, feed, id and chapter. Return the new value.")
+                    Body("v is the value so far, \$ the last page, input has query, page, feed, id and chapter. Return the new value.", color = Ink.Text3)
                     Field(block.code, { change(block.copy(code = it)) }, Modifier.fillMaxWidth().heightIn(min = 60.dp), mono = true, singleLine = false)
                 }
             }
@@ -118,10 +130,10 @@ fun BlockCard(
 
 @Composable
 private fun FetchEditor(block: Fetch, method: Method, change: (Block?) -> Unit) {
-    Label("address, with ${method.inputs} {base} {value}")
+    Label("address, with ${method.inputs} {base} {value}", gap = 0.dp)
     Field(block.url, { change(block.copy(url = it)) }, Modifier.fillMaxWidth(), placeholder = "{base}/search?q={query}", mono = true)
     if (method == Method.Search) {
-        Field(block.emptyUrl, { change(block.copy(emptyUrl = it)) }, Modifier.fillMaxWidth(), placeholder = "address for browse, when there is no search text (optional)", mono = true)
+        Field(block.emptyUrl, { change(block.copy(emptyUrl = it)) }, Modifier.fillMaxWidth(), placeholder = "address to browse, with no search words (optional)", mono = true)
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         listOf("html" to "HTML page", "json" to "JSON", "text" to "Text").forEach { (id, title) -> Choice(title, block.read == id) { change(block.copy(read = id)) } }
@@ -132,7 +144,7 @@ private fun FetchEditor(block: Fetch, method: Method, change: (Block?) -> Unit) 
     if (block.post) Field(block.body, { change(block.copy(body = it)) }, Modifier.fillMaxWidth(), placeholder = "form body, like action=search&q={query}", mono = true)
     if (block.browser) Field(block.wait, { change(block.copy(wait = it)) }, Modifier.fillMaxWidth(), placeholder = "wait for this selector before reading (optional)", mono = true)
     if (method == Method.Search && block.read == "html") {
-        Field(block.next, { change(block.copy(next = it)) }, Modifier.fillMaxWidth(), placeholder = "next page link selector, so paging stops at the end (optional)", mono = true)
+        Field(block.next, { change(block.copy(next = it)) }, Modifier.fillMaxWidth(), placeholder = "next page link, so paging stops (optional)", mono = true)
     }
 }
 
@@ -147,23 +159,22 @@ private fun KeepEditor(block: Keep, change: (Block?) -> Unit) {
     if (block.test in setOf("contains", "not", "matches")) Field(block.value, { change(block.copy(value = it)) }, Modifier.fillMaxWidth(), placeholder = "text or regex", mono = true)
 }
 
-@Composable
-private fun Tool(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Box(Modifier.size(24.dp).clip(Corner).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, label, Modifier.size(15.dp), tint = Ink.Text3)
-    }
-}
-
 // The small button between blocks that puts a new one there.
 @Composable
 fun AddBlock(page: Boolean, add: (Block) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Row(Modifier.clip(Corner).clickable { open = true }.padding(horizontal = 10.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(InkIcons.Plus, null, Modifier.size(13.dp), tint = Ink.Text3)
-            Body("block", color = Ink.Text3)
+        val hover = rememberHover()
+        val tint = fadeTo(if (hover.isOn() || open) Ink.Accent else Ink.Text3, 120)
+        Row(
+            Modifier.clip(PillShape).hoverable(hover.source).clickable { open = true }.pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 12.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Icon(InkIcons.Plus, null, Modifier.size(13.dp), tint = tint)
+            Text("Add a block", style = Ink.small.copy(color = tint))
         }
-        DropdownMenu(open, { open = false }) {
+        InkMenu(open, { open = false }) {
             val items: List<Pair<String, () -> Block>> = listOf(
                 "Fetch a page" to { Fetch() },
                 "Make a list" to { MakeList() },
@@ -172,7 +183,7 @@ fun AddBlock(page: Boolean, add: (Block) -> Unit) {
                 "Keep only" to { Keep(field = if (page) "title" else "") },
                 "JavaScript" to { Script() },
             )
-            items.forEach { (title, make) -> DropdownMenuItem({ Text(title, style = Ink.body) }, { add(make()); open = false }) }
+            items.forEach { (title, make) -> MenuLine(title) { add(make()); open = false } }
         }
     }
 }

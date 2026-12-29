@@ -179,7 +179,10 @@ class AppState(val scope: CoroutineScope) {
     // The Blocks screen of a source, kept while other screens are open.
     fun blocksFor(source: LocalSource): com.repodex.ui.blocks.BlocksState =
         blocks?.takeIf { it.source.entry.id == source.entry.id && it.index == (source.file ?: it.index) }
-            ?: com.repodex.ui.blocks.BlocksState(source, this).also { blocks = it }
+            ?: com.repodex.ui.blocks.BlocksState(source, this).also {
+                blocks?.closeLive()
+                blocks = it
+            }
 
     fun select(source: LocalSource?) {
         if (source?.entry?.id == sessionState.value?.source?.entry?.id) return

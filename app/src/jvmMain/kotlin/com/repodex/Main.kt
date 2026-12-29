@@ -1,5 +1,10 @@
 package com.repodex
 
+import androidx.compose.ui.window.WindowExceptionHandlerFactory
+import androidx.compose.ui.window.WindowExceptionHandler
+import androidx.compose.ui.window.LocalWindowExceptionHandlerFactory
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,7 +49,10 @@ import com.repodex.ui.Screen
 import com.repodex.ui.Shell
 import com.repodex.ui.editor.Item
 import com.repodex.ui.screenOfDigit
+import com.repodex.ui.blocks.FxPage
+import com.repodex.ui.blocks.PageLayer
 import com.repodex.ui.window.MacLook
+import com.repodex.ui.window.ProblemWindow
 import com.repodex.ui.window.ResizeHandles
 import com.repodex.ui.window.WindowBar
 import com.repodex.ui.window.drawnFrame
@@ -65,6 +73,7 @@ private fun paperTitleBar(window: ComposeWindow) {
     window.rootPane.putClientProperty("apple.awt.windowTitleVisible", false)
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 fun main(args: Array<String>) {
     // The dialogs of a Mac follow the system, and the menu bar gets the app's name.
     if (System.getProperty("os.name").lowercase().contains("mac")) {
@@ -83,7 +92,10 @@ fun main(args: Array<String>) {
         com.repodex.setup.ClassArchive.makeNow()
         exitProcess(0)
     }
+    // Opens the page view of Blocks once and says whether it works. The build asks this of the packed app.
+    if ("--page-view" in args) exitProcess(if (FxPage.works()) 0 else 1)
     if (args.isNotEmpty()) exitProcess(Cli.run(args))
+    PageLayer.prepare()
     application {
         val scope = rememberCoroutineScope()
         val app = remember { AppState(scope) }
@@ -109,7 +121,23 @@ fun main(args: Array<String>) {
         }
         val state = rememberWindowState(size = DpSize(1320.dp, 860.dp))
         val close = { if (keep) visible = false else exitApplication() }
-        Window(
+        var problem by remember { mutableStateOf<Throwable?>(null) }
+        problem?.let { error ->
+            ProblemWindow(error, ::paperTitleBar, again = {
+                app.screen = Screen.Start
+                problem = null
+            }, quit = ::exitApplication)
+            return@application
+        }
+        val watch = remember {
+            WindowExceptionHandlerFactory { _ ->
+                WindowExceptionHandler { error ->
+                    error.printStackTrace()
+                    problem = error
+                }
+            }
+        }
+        CompositionLocalProvider(LocalWindowExceptionHandlerFactory provides watch) { Window(
             onCloseRequest = close,
             visible = visible,
             title = "RepoDex",
@@ -154,6 +182,6 @@ fun main(args: Array<String>) {
                     if (app.palette) com.repodex.ui.Palette(app)
                 }
             }
-        }
+        } }
     }
 }

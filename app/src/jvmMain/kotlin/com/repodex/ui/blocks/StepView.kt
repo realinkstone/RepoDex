@@ -14,16 +14,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
 import com.repodex.core.blocks.StepView
 import com.repodex.ui.Body
+import com.repodex.ui.HLine
 import com.repodex.ui.Ink
 import com.repodex.ui.Mono
 import com.repodex.ui.Pill
+import com.repodex.ui.PillShape
 import com.repodex.ui.Tone
 import com.repodex.ui.screens.SourceImage
 import kotlinx.serialization.json.JsonArray
@@ -32,12 +37,11 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-private val Strip = RoundedCornerShape(0.dp, 0.dp, 8.dp, 8.dp)
-
 // The live value under a block: the page it fetched, or what it made, with pictures shown as pictures.
 @Composable
 fun StepStrip(step: StepView?, failed: String?, off: Boolean, running: Boolean, referer: String?, onPage: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(Strip).background(Ink.Bg).padding(horizontal = 10.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    HLine()
+    Column(Modifier.fillMaxWidth().background(Ink.Bg).padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         when {
             off -> Body("Turned off", color = Ink.Text3)
             failed != null -> Body(failed, color = Ink.Bad)
@@ -45,7 +49,7 @@ fun StepStrip(step: StepView?, failed: String?, off: Boolean, running: Boolean, 
             step.page != null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill("HTTP ${step.page.status}", if (step.page.status in 200..299) Tone.Ok else Tone.Warn)
                 Body("${step.page.size / 1024} KB  ${step.page.title}", Modifier.weight(1f), color = Ink.Text2, maxLines = 1)
-                Body("show page", Modifier.clickable(onClick = onPage), color = Ink.Accent)
+                Text("Show page", Modifier.clip(PillShape).clickable(onClick = onPage).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 8.dp, vertical = 2.dp), style = Ink.action.copy(color = Ink.Accent))
             }
             else -> Value(step.value, step.count, referer)
         }

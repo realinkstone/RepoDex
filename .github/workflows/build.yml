@@ -75,6 +75,8 @@ jobs:
           run() { if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a "$app" "$@"; else "$app" "$@"; fi; }
           run help > help.txt && head -n 5 help.txt
           run guide format > guide.txt && head -n 3 guide.txt
+          # Blocks shows pages in a web view, which only starts when the packed Java has every part it needs.
+          run --page-view
           printf "%s\n" \
             '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
             '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \

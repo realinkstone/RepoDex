@@ -30,6 +30,7 @@ import com.repodex.ui.Body
 import com.repodex.ui.Choice
 import com.repodex.ui.Door
 import com.repodex.ui.Field
+import com.repodex.ui.Heading
 import com.repodex.ui.Ink
 import com.repodex.ui.InkIcons
 import com.repodex.ui.KitButton
@@ -54,7 +55,7 @@ fun NewSourcePanel(app: AppState, cancel: (() -> Unit)?) {
         Column(Modifier.widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(InkIcons.PlusCircle, null, Modifier.size(22.dp), tint = Ink.Accent)
-                Text("New source from a site", style = Ink.body.copy(fontWeight = FontWeight.Medium))
+                Heading("New source from a site", size = 30)
             }
             Body("Paste the address of the site and press Make it. RepoDex looks at the site, picks the blocks that fit, and runs them. Then a guide on top tells you what to click next.", color = Ink.Text2)
             Label("site address")
@@ -63,12 +64,12 @@ fun NewSourcePanel(app: AppState, cancel: (() -> Unit)?) {
             Label("name (optional)")
             Field(name, { name = it }, Modifier.fillMaxWidth(), placeholder = "made from the address when empty")
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                Label("kind", Modifier.padding(end = 6.dp))
+                Label("kind", Modifier.padding(end = 6.dp), gap = 0.dp)
                 listOf("comics" to "Comics", "novel" to "Novels").forEach { (id, title) -> Choice(title, medium == id) { medium = id } }
             }
             if (categories.size > 1) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Label("folder", Modifier.padding(end = 6.dp))
+                    Label("folder", Modifier.padding(end = 6.dp), gap = 0.dp)
                     categories.forEach { c -> Choice(c, category == c) { category = c } }
                 }
             }

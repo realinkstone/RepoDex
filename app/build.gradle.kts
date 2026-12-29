@@ -98,9 +98,21 @@ compose.desktop {
                 menuGroup = "Development"
                 shortcut = true
             }
-            modules("java.net.http", "jdk.unsupported", "jdk.httpserver", "java.desktop", "java.scripting", "jdk.xml.dom")
+            // The page view of Blocks (JavaFX inside Swing) needs jdk.unsupported.desktop and jdk.jfr.
+            modules("java.net.http", "jdk.unsupported", "jdk.unsupported.desktop", "jdk.jfr", "jdk.httpserver", "java.desktop", "java.scripting", "jdk.xml.dom")
         }
     }
+}
+
+// The tests run on the Java the app ships with, as the page view needs it.
+tasks.withType<Test>().configureEach {
+    javaLauncher.set(
+        javaToolchains.launcherFor {
+            languageVersion.set(JavaLanguageVersion.of(25))
+            vendor.set(JvmVendorSpec.ADOPTIUM)
+        },
+    )
+    maxHeapSize = "1500m"
 }
 
 apply(from = "../webhelper/helper.gradle.kts")

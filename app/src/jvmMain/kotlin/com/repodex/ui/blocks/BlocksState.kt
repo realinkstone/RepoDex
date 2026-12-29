@@ -47,8 +47,8 @@ import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import java.io.File
 
-// Where parts are picked: the page inside RepoDex, the person's own browser, or a window of the real site.
-enum class PickMode { Inside, Browser, Site }
+// Where parts are picked: on the fetched page, which shows inside RepoDex and can open in the person's own browser too, or in a window of the real site.
+enum class PickMode { Page, Site }
 
 // The Blocks screen for one source: the blocks being changed, the runs of each method, and what was picked on the page.
 class BlocksState(val source: LocalSource, private val app: AppState) {
@@ -66,6 +66,10 @@ class BlocksState(val source: LocalSource, private val app: AppState) {
     var liveOpen by mutableStateOf(false)
     var liveMode by mutableStateOf<PickMode?>(null)
     var liveAddress by mutableStateOf<String?>(null)
+
+    // True from the press on Site window until the window is there.
+    var openingSite by mutableStateOf(false)
+        private set
     val active = mutableStateMapOf<Method, Int>()
     private val skipped = mutableStateMapOf<String, Boolean>()
     private val answered = mutableStateMapOf<String, Boolean>()
@@ -309,52 +313,70 @@ class BlocksState(val source: LocalSource, private val app: AppState) {
         }
     }
 
-    // Opens the focused page for picking: in a window of the site when the helper is there, or in the person's own browser.
+    // Opens the focused page for picking, here or in a window of the site. The one that was open before closes.
     fun openLive(mode: PickMode) {
         val view = page()?.second ?: return run { message = "Run a fetch block first, so there is a page to open" }
         val running = live
-        if (mode == PickMode.Browser && running is BrowserPick && running.open) return browse(running.address)
-        if (mode == PickMode.Inside && running != null && running.open) return
+        if (running != null && running.open && liveMode == mode) return
         val helper = Browser.helper
-        if (mode == PickMode.Site && helper == null) return run { message = Browser.missing ?: "No browser" }
-        running?.let { old -> app.scope.launch { old.close() } }
-        val pick: PickWindow = if (mode == PickMode.Site && helper != null) LivePick(helper) else BrowserPick(bar = mode != PickMode.Inside)
+        if (mode == PickMode.Site && helper == null) return run { message = Browser.missing ?: "The browser helper is not there" }
+        val pick: PickWindow = if (mode == PickMode.Site && helper != null) LivePick(helper) else BrowserPick()
         live = pick
+        openingSite = mode == PickMode.Site
         app.scope.launch {
             try {
+                running?.close()
                 if (pick is BrowserPick) pick.update(view.url, view.html, reveals())
                 pick.update(PickUpdate.ask(ask()?.prompt))
                 pick.open(view.url, view.html)
+                if (live !== pick) return@launch pick.close()
                 pick.update(PickUpdate.ask(ask()?.prompt))
-                liveOpen = true
                 liveMode = mode
-                if (pick is BrowserPick) {
-                    liveAddress = pick.address
-                    if (mode == PickMode.Browser) browse(pick.address)
-                }
-                launch { pick.closed() }
+                liveAddress = (pick as? BrowserPick)?.address
+                liveOpen = pick.open
+                openingSite = false
+                if (!pick.open) message = "Could not open the site window"
+                val watch = launch { pick.closed() }
                 while (isActive && pick.open && live === pick) {
                     pick.poll().forEach { event -> handle(pick, event) }
                     delay(200)
                 }
+                watch.cancel()
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
             } catch (error: Exception) {
-                message = "Picking failed: ${error.message}"
+                message = "Could not open the page: ${error.message}"
             } finally {
                 if (live === pick) {
-                    liveOpen = false
-                    liveAddress = null
-                    liveMode = null
+                    live = null
+                    clearLive()
                 }
             }
         }
     }
 
-    private fun browse(address: String) {
+    private fun clearLive() {
+        openingSite = false
+        liveOpen = false
+        liveAddress = null
+        liveMode = null
+    }
+
+    // Shows the fetched page in the person's own browser as well. Both follow the same clicks.
+    fun openInBrowser() {
+        val address = (live as? BrowserPick)?.takeIf { it.open }?.browserAddress ?: return run { message = "The page is not open yet. Try again in a moment" }
         val opened = runCatching {
             java.awt.Desktop.isDesktopSupported() && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.BROWSE) &&
                 true.also { java.awt.Desktop.getDesktop().browse(java.net.URI(address)) }
         }.getOrDefault(false)
-        message = if (opened) "Opened the page in your browser" else "Open $address in your browser"
+        if (!opened) Files.copy(address)
+        message = if (opened) "Opened the page in your browser" else "Copied the address of the page. Paste it into your browser"
+    }
+
+    // Tells an open page which theme the app has now.
+    fun themeChanged() {
+        val pick = live ?: return
+        app.scope.launch { pick.update(PickUpdate.theme(com.repodex.core.blocks.PickScript.dark)) }
     }
 
     // Keeps an open browser tab on the page the right side shows.
@@ -399,7 +421,7 @@ class BlocksState(val source: LocalSource, private val app: AppState) {
                 } else if (!event.menu && answer(element)) {
                     said?.let { (text, ok) -> pick.update(PickUpdate.say(text, ok)) }
                 } else {
-                    pick(element, showList = liveMode != PickMode.Inside)
+                    pick(element, showList = liveMode == PickMode.Site)
                     pick.update(PickUpdate.menu(suggestions, IntoBlock.about(chain(), target())))
                 }
             }
@@ -411,9 +433,7 @@ class BlocksState(val source: LocalSource, private val app: AppState) {
     fun closeLive() {
         val pick = live ?: return
         live = null
-        liveOpen = false
-        liveAddress = null
-        liveMode = null
+        clearLive()
         app.scope.launch { pick.close() }
     }
 }

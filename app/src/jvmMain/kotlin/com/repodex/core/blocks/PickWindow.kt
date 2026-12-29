@@ -36,6 +36,9 @@ object PickUpdate {
 
     fun ask(prompt: String?): JsonObject = buildJsonObject { put("ask", prompt.orEmpty()) }
 
+    // The theme of the app, so the bar and the pop-up on the page follow it.
+    fun theme(dark: Boolean): JsonObject = buildJsonObject { put("dark", dark) }
+
     fun say(text: String, ok: Boolean): JsonObject = buildJsonObject {
         put("say", text)
         put("ok", ok)
