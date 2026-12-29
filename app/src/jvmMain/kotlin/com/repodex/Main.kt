@@ -1,7 +1,5 @@
 package com.repodex
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Construction
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +37,7 @@ import com.repodex.core.Alerts
 import com.repodex.core.Engine
 import com.repodex.core.PrefsStore
 import com.repodex.ui.AppState
+import com.repodex.ui.Mark
 import com.repodex.ui.Screen
 import com.repodex.ui.Shell
 import com.repodex.ui.RepoDexTheme
@@ -72,7 +71,7 @@ fun main(args: Array<String>) {
         val app = remember { AppState(scope) }
         var visible by remember { mutableStateOf(true) }
         val tray = rememberTrayState()
-        val icon = rememberVectorPainter(Icons.Outlined.Construction)
+        val icon = rememberVectorPainter(Mark.tile)
         LaunchedEffect(Unit) {
             Alerts.desktop = { title, text -> tray.sendNotification(Notification(title, text, Notification.Type.Warning)) }
             app.schedule.start(scope)

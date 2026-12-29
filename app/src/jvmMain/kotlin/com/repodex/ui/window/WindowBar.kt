@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Construction
 import androidx.compose.material.icons.outlined.CropSquare
 import androidx.compose.material.icons.outlined.FilterNone
 import androidx.compose.material.icons.outlined.Remove
@@ -37,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowState
 import com.repodex.ui.Ink
+import com.repodex.ui.Mark
 import java.awt.Frame
 import java.awt.GraphicsEnvironment
 
@@ -56,7 +56,7 @@ fun WindowBar(window: Frame, state: WindowState, subtitle: String?, onClose: () 
                     Modifier.fillMaxSize().onDoubleTap { toggleMaximized(window, state) }.padding(start = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Outlined.Construction, null, Modifier.size(15.dp), tint = Ink.Accent)
+                    Icon(Mark.plain, null, Modifier.size(18.dp), tint = Color.Unspecified)
                     Text("RepoDex", Modifier.padding(start = 8.dp), style = Ink.small.copy(color = Ink.Text1, fontWeight = FontWeight.Medium))
                     subtitle?.let { Text(it, Modifier.padding(start = 10.dp), style = Ink.small.copy(color = Ink.Text3), maxLines = 1) }
                 }

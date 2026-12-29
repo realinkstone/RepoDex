@@ -20,7 +20,6 @@ import androidx.compose.foundation.window.WindowDraggableArea
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Construction
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.HorizontalRule
@@ -35,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,6 +49,7 @@ import com.repodex.ui.Corner
 import com.repodex.ui.Files
 import com.repodex.ui.Ink
 import com.repodex.ui.KitButton
+import com.repodex.ui.Mark
 import com.repodex.ui.Mono
 import com.repodex.ui.RepoDexTheme
 import com.repodex.ui.settings.Toggle
@@ -83,7 +84,7 @@ fun runSetup(mode: SetupMode, splash: Long? = null, later: File? = null): Nothin
                 exitApplication()
             }
         }
-        Window(onCloseRequest = close, title = "RepoDex Setup", icon = rememberVectorPainter(Icons.Outlined.Construction), state = state, undecorated = true, resizable = false) {
+        Window(onCloseRequest = close, title = "RepoDex Setup", icon = rememberVectorPainter(Mark.tile), state = state, undecorated = true, resizable = false) {
             RepoDexTheme {
                 Column(Modifier.fillMaxSize().background(Ink.Surface).border(1.dp, Ink.Line2)) {
                     WindowDraggableArea { Bar(model, onMinimize = { state.isMinimized = true }, onClose = close) }
@@ -129,7 +130,7 @@ private fun hide(handle: Long) {
 @Composable
 private fun Bar(model: SetupModel, onMinimize: () -> Unit, onClose: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(40.dp).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Outlined.Construction, null, Modifier.size(16.dp), tint = Ink.Accent)
+        Icon(Mark.plain, null, Modifier.size(18.dp), tint = Color.Unspecified)
         Text(if (model.mode == SetupMode.Uninstall) "Remove RepoDex" else "RepoDex Setup", Modifier.padding(start = 8.dp).weight(1f), style = Ink.small)
         BarButton(Icons.Outlined.HorizontalRule, true, onMinimize)
         BarButton(Icons.Outlined.Close, model.canClose, onClose)
