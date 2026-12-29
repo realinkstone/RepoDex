@@ -137,7 +137,7 @@ private fun next(state: BlocksState): Next {
         val page = { state.tab = PanelTab.Page }
         // The page asks the question itself while it shows, so here it is only said where to look.
         return when {
-            state.liveMode == PickMode.Site -> Next("Answer in the site window. ${a.prompt}")
+            state.liveMode == PickMode.Site -> Next("In the site window, open the page you need and press Pick. ${a.prompt}")
             state.tab == PanelTab.Page -> Next("Pick on the page to the right. RepoDex asks for one part at a time and fills the blocks for you.")
             else -> Next(a.prompt, "Show the page", page)
         }

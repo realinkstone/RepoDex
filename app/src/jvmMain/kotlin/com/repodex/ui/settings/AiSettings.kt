@@ -90,6 +90,7 @@ fun AccessSettings() {
     if (missing.isNotEmpty()) Body("Not found on this computer: ${missing.joinToString { it.client.title }}", Modifier.padding(top = 4.dp), color = Ink.Text3)
     Group("What AI apps may do")
     Body("Reading files, running sources and checks are always allowed. Tools that are off are hidden from the AI app.", color = Ink.Text3)
+    Toggle("Use the browser", "Open sites in a window of RepoDex, click, type and read what they load. Bot checks and passwords stay with you.", p.mcpBrowser) { on -> PrefsStore.update { it.copy(mcpBrowser = on) } }
     Toggle("Change files", "Write and edit files, make and copy sources, raise versions and fix hashes.", p.mcpWrite) { on -> PrefsStore.update { it.copy(mcpWrite = on) } }
     Toggle("Use git", "Commit, pull and push in a repository.", p.mcpGit) { on -> PrefsStore.update { it.copy(mcpGit = on) } }
     Toggle("Delete sources", "Move a source to the trash. The AI app must still confirm each one.", p.mcpDelete) { on -> PrefsStore.update { it.copy(mcpDelete = on) } }

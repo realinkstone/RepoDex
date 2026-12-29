@@ -89,12 +89,17 @@ fun BlockCard(
 ) {
     val edge = fadeTo(if (target) Ink.Accent else if (focused) Ink.Line2 else Ink.Line, 140)
     Column(Modifier.fillMaxWidth().clip(CardShape).border(if (target) 1.5.dp else 1.dp, edge, CardShape).background(Ink.Raised)) {
-        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(11.dp),
+        ) {
             Text("${index + 1}", style = Ink.serif(26).copy(color = if (block.on) Ink.Accent else Ink.Text3))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     Icon(icon(block), null, Modifier.size(15.dp), tint = if (block.on) Ink.Text1 else Ink.Text3)
-                    Text(BlockCode.title(block), style = Ink.body.copy(fontWeight = FontWeight.SemiBold, color = if (block.on) Ink.Text1 else Ink.Text3), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val name = Ink.body.copy(fontWeight = FontWeight.SemiBold, color = if (block.on) Ink.Text1 else Ink.Text3)
+                    Text(BlockCode.title(block), style = name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (input != Kind.Nothing && block !is Fetch) Text("Gets ${input.title}", style = Ink.small.copy(color = Ink.Text3), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -112,7 +117,8 @@ fun BlockCard(
             when (block) {
                 is Fetch -> FetchEditor(block, method, change)
                 is MakeList -> {
-                    Field(block.css, { change(block.copy(css = it)) }, Modifier.fillMaxWidth(), placeholder = if (page) "selector of the part that repeats, like div.card" else "JSON path of the list, like data.items", mono = true)
+                    val hint = if (page) "selector of the part that repeats, like div.card" else "JSON path of the list, like data.items"
+                    Field(block.css, { change(block.copy(css = it)) }, Modifier.fillMaxWidth(), placeholder = hint, mono = true)
                     FieldsEditor(block.fields, page, method) { change(block.copy(fields = it)) }
                 }
                 is MakeObject -> FieldsEditor(block.fields, page, method) { change(block.copy(fields = it)) }

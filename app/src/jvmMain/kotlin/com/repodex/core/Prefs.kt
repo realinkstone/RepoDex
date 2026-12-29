@@ -46,6 +46,7 @@ data class Prefs(
     val lastSource: String? = null,
     val workspaceRoot: String = "",
     // What AI tools may do through MCP. Reading and running is always allowed.
+    val mcpBrowser: Boolean = true,
     val mcpWrite: Boolean = true,
     val mcpGit: Boolean = false,
     val mcpDelete: Boolean = false,

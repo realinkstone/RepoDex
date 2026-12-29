@@ -11,7 +11,8 @@ import kotlinx.serialization.json.put
 
 // What came back from a picked page: a click (a right click asks for every choice), a choice from the pop-up, or Skip.
 sealed interface PickEvent {
-    data class Clicked(val print: Fingerprint, val menu: Boolean) : PickEvent
+    // The page is where the window was at the click.
+    data class Clicked(val print: Fingerprint, val menu: Boolean, val page: String = "") : PickEvent
 
     data class Chose(val index: Int) : PickEvent
 
@@ -22,7 +23,7 @@ sealed interface PickEvent {
             (o["choose"] as? JsonPrimitive)?.intOrNull?.let { return Chose(it) }
             if ((o["skip"] as? JsonPrimitive)?.booleanOrNull == true) return Skip
             fun s(key: String) = (o[key] as? JsonPrimitive)?.contentOrNull.orEmpty()
-            return Clicked(Fingerprint(s("tag"), s("id"), s("cls"), s("text"), s("href"), s("src")), (o["menu"] as? JsonPrimitive)?.booleanOrNull == true)
+            return Clicked(Fingerprint(s("tag"), s("id"), s("cls"), s("text"), s("href"), s("src")), (o["menu"] as? JsonPrimitive)?.booleanOrNull == true, s("page"))
         }
     }
 }
@@ -34,7 +35,17 @@ object PickUpdate {
         put("list", buildJsonArray { suggestions.forEach { s -> add(buildJsonObject { put("title", s.title); put("sample", s.sample.firstOrNull().orEmpty().take(120)) }) } })
     }
 
-    fun ask(prompt: String?): JsonObject = buildJsonObject { put("ask", prompt.orEmpty()) }
+    // The hint shows while the person looks around the site, and says which page to open.
+    fun ask(prompt: String?, hint: String = ""): JsonObject = buildJsonObject {
+        put("hint", hint)
+        put("ask", prompt.orEmpty())
+    }
+
+    // Whether the site works as usual, or clicks pick its parts.
+    fun browse(on: Boolean): JsonObject = buildJsonObject { put("browse", on) }
+
+    // Shows while RepoDex works on the answer to a click.
+    fun busy(text: String): JsonObject = buildJsonObject { put("busy", text) }
 
     // The theme of the app, so the bar and the pop-up on the page follow it.
     fun theme(dark: Boolean): JsonObject = buildJsonObject { put("dark", dark) }

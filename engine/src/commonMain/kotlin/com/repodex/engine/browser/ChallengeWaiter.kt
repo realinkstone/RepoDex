@@ -46,6 +46,9 @@ public object ChallengeCheck {
 
     internal fun isWaitingPage(body: String): Boolean = body.take(20_000).lowercase().let { text -> waiting.all { it in text } }
 
+    // An expression that tells, in an open page, whether that page is a bot check.
+    public val pageScript: String get() = ChallengeWaiter.CHECK
+
     public fun reason(status: Int, headers: Map<String, String>, body: String): String? {
         headers.entries.firstOrNull { it.key.equals("cf-mitigated", true) && it.value.lowercase().contains("challenge") }
             ?.let { return "cf-mitigated: ${it.value}" }
@@ -187,7 +190,7 @@ internal object ChallengeWaiter {
 
     // Whether the page is a bot check. Goes by what the page holds and not by its address, which can keep the mark of a check
     // after it was passed. A site can give the check a title of its own, so its script counts too.
-    private const val CHECK = """(/^just a moment|^making sure you|^vercel security checkpoint|^ddos-guard/i.test(document.title || '')
+    internal const val CHECK = """(/^just a moment|^making sure you|^vercel security checkpoint|^ddos-guard/i.test(document.title || '')
             || !!window._cf_chl_opt
             || !!document.querySelector('script[src*="/orchestrate/chl_"], script[src*="challenge-assets/challenge.js"]')
             || !!document.querySelector('script[name^="aliyunwaf"], meta[name^="aliyun_waf"], #renderData')

@@ -183,9 +183,23 @@ class BlocksTest {
             state.picked = null
             val ask = { code: String -> runBlocking { com.repodex.core.Browser.helper!!.ask("eval", mapOf("page" to JsonPrimitive(1), "script" to JsonPrimitive(code)))["value"].toString() } }
             println("site: " + ask("JSON.stringify({title: document.title, bar: (document.getElementById('__ts_bar') || {}).innerText, links: document.links.length})"))
-            ask("(function(){ var t=Array.from(document.querySelectorAll('main a')).filter(function(a){return a.innerText.trim().length>8 && a.offsetHeight})[0]; t.scrollIntoView({block:'center'}); var r=t.getBoundingClientRect(); t.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:r.left+20,clientY:r.top+10})); return t.innerText; })()")
+            val press = { name: String -> ask("Array.from(document.querySelectorAll('#__ts_bar button')).filter(function(b){ return b.textContent === '$name'; })[0].click()") }
+            val pick = { css: String -> ask("(function(){ var t=Array.from(document.querySelectorAll('$css')).filter(function(a){return a.innerText.trim().length>8 && a.offsetHeight})[0]; t.scrollIntoView({block:'center'}); var r=t.getBoundingClientRect(); t.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:r.left+20,clientY:r.top+10})); return t.innerText; })()") }
+            // Search has no selector yet, so its first title is the front page. That is not taken for one.
+            press("Pick")
+            pick("main a")
+            scene.until("the notice on the front page", 15) { "not the page of a title" in ask("(document.getElementById('__ts_say') || {}).textContent") }
+            assertNull(state.picked)
+            // The site works as usual under Browse, so a title can be opened there and picked on.
+            press("Browse")
+            val title = ask("(function(){ var a=Array.from(document.links).filter(function(l){return /series.comic.[^\\/]+$/.test(l.pathname)})[0]; setTimeout(function(){ a.click(); }, 50); return a.pathname; })()").trim('"')
+            scene.until("the title", 20) { ask("location.pathname").trim('"') == title && "Open any title" in ask("(document.getElementById('__ts_bar') || {}).innerText") }
+            scene.run(2500)
+            press("Pick")
+            println("title: $title, picked: " + pick("a, p"))
             scene.until("the pick from the site", 15) { state.picked != null }
             scene.run(900)
+            assertEquals(title, state.sample(Method.Details).id)
             println("site: " + ask("(document.getElementById('__ts_menu') || {}).innerText"))
             state.closeLive()
             state.tab = PanelTab.Page

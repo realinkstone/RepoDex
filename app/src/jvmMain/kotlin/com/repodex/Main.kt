@@ -137,51 +137,53 @@ fun main(args: Array<String>) {
                 }
             }
         }
-        CompositionLocalProvider(LocalWindowExceptionHandlerFactory provides watch) { Window(
-            onCloseRequest = close,
-            visible = visible,
-            title = "RepoDex",
-            icon = icon,
-            state = state,
-            undecorated = drawnFrame,
-            resizable = true,
-            onPreviewKeyEvent = { e ->
-                val ctrl = e.isCtrlPressed || e.isMetaPressed
-                val digit = digits.indexOf(e.key)
-                when {
-                    e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown || !ctrl -> false
-                    e.key == Key.K || (e.isShiftPressed && e.key == Key.P) -> {
-                        app.palette = !app.palette
-                        true
+        CompositionLocalProvider(LocalWindowExceptionHandlerFactory provides watch) {
+            Window(
+                onCloseRequest = close,
+                visible = visible,
+                title = "RepoDex",
+                icon = icon,
+                state = state,
+                undecorated = drawnFrame,
+                resizable = true,
+                onPreviewKeyEvent = { e ->
+                    val ctrl = e.isCtrlPressed || e.isMetaPressed
+                    val digit = digits.indexOf(e.key)
+                    when {
+                        e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown || !ctrl -> false
+                        e.key == Key.K || (e.isShiftPressed && e.key == Key.P) -> {
+                            app.palette = !app.palette
+                            true
+                        }
+                        e.key == Key.Comma -> {
+                            app.screen = Screen.Alerts
+                            true
+                        }
+                        digit >= 0 && !e.isShiftPressed -> {
+                            com.repodex.ui.screenOfDigit(digit)?.let { app.screen = it; app.palette = false }
+                            true
+                        }
+                        else -> false
                     }
-                    e.key == Key.Comma -> {
-                        app.screen = Screen.Alerts
-                        true
+                },
+            ) {
+                remember(window) { paperTitleBar(window) }
+                val prefs by PrefsStore.prefs.collectAsState()
+                // A picked theme sets the look when the ink lands, and the computer's own needs nothing.
+                LaunchedEffect(prefs.theme, Ink.dark) { MacLook.set(if (prefs.theme == "system") null else Ink.dark) }
+                LaunchedEffect(window) { window.minimumSize = Dimension(900, 600) }
+                val opened by app.opened.collectAsState()
+                RepoDexTheme {
+                    Box(Modifier.fillMaxSize()) {
+                        Column(Modifier.fillMaxSize()) {
+                            if (drawnFrame) WindowBar(window, state, opened?.title, close) { bar -> WindowDraggableArea(Modifier.fillMaxSize()) { bar() } }
+                            Box(Modifier.weight(1f)) { Shell(app) }
+                        }
+                        if (drawnFrame && state.placement != WindowPlacement.Maximized) ResizeHandles(window)
+                        if (app.palette) com.repodex.ui.Palette(app)
                     }
-                    digit >= 0 && !e.isShiftPressed -> {
-                        com.repodex.ui.screenOfDigit(digit)?.let { app.screen = it; app.palette = false }
-                        true
-                    }
-                    else -> false
-                }
-            },
-        ) {
-            remember(window) { paperTitleBar(window) }
-            val prefs by PrefsStore.prefs.collectAsState()
-            // A picked theme sets the look when the ink lands, and the computer's own needs nothing.
-            LaunchedEffect(prefs.theme, Ink.dark) { MacLook.set(if (prefs.theme == "system") null else Ink.dark) }
-            LaunchedEffect(window) { window.minimumSize = Dimension(900, 600) }
-            val opened by app.opened.collectAsState()
-            RepoDexTheme {
-                Box(Modifier.fillMaxSize()) {
-                    Column(Modifier.fillMaxSize()) {
-                        if (drawnFrame) WindowBar(window, state, opened?.title, close) { bar -> WindowDraggableArea(Modifier.fillMaxSize()) { bar() } }
-                        Box(Modifier.weight(1f)) { Shell(app) }
-                    }
-                    if (drawnFrame && state.placement != WindowPlacement.Maximized) ResizeHandles(window)
-                    if (app.palette) com.repodex.ui.Palette(app)
                 }
             }
-        } }
+        }
     }
 }

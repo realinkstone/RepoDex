@@ -125,12 +125,12 @@ object Guide {
     private val prompts = listOf(
         Prompt("fix_source", "Fix a broken source", "Find why a source fails and fix it", listOf("repo" to "The repository folder", "source" to "The source id")) { a ->
             "Fix the source ${a["source"]} in ${a["repo"]}. Read the guide topics format and checks first. Run check_source, find the first failing step, " +
-                "run that method with run_method and look at the page with fetch_url or test_selector. Edit index.js with edit_file in the style of the file. " +
+                "run that method with run_method and look at the page with fetch_url or test_selector, or the browser_ tools when scripts make it. Edit index.js with edit_file in the style of the file. " +
                 "Run the method and check_source again until it passes, then bump_version with patch."
         },
         Prompt("new_source", "Make a new source", "Write a source for a site", listOf("repo" to "The repository folder", "site" to "The site address")) { a ->
             "Write a new source for ${a["site"]} in ${a["repo"]}. Read the guide topics format, api and example first. Use find_search to find the search address, " +
-                "fetch_url and test_selector to find the parts of each page, then new_source and edit_file to write it. " +
+                "fetch_url and test_selector to find the parts of each page, or browser_open and browser_requests when scripts make it, then new_source and edit_file to write it. " +
                 "Run each method with run_method as you go, and finish with check_source and syntax_check."
         },
         Prompt("review_source", "Review a source", "Look for problems in a source without changing it", listOf("repo" to "The repository folder", "source" to "The source id")) { a ->

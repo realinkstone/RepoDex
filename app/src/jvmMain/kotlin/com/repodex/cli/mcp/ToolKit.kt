@@ -17,17 +17,19 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import java.io.File
 
-// What a tool needs to be allowed. Settings turn the last three on or off.
+// What a tool needs to be allowed. Settings turn all but the first on or off.
 enum class Need(val setting: String) {
     Read(""),
-    Write("Let AI tools change files"),
-    Git("Let AI tools commit, pull and push"),
-    Delete("Let AI tools delete sources"),
+    Browse("Use the browser"),
+    Write("Change files"),
+    Git("Use git"),
+    Delete("Delete sources"),
     ;
 
     val allowed: Boolean
         get() = when (this) {
             Read -> true
+            Browse -> PrefsStore.now.mcpBrowser
             Write -> PrefsStore.now.mcpWrite
             Git -> PrefsStore.now.mcpGit
             Delete -> PrefsStore.now.mcpDelete
@@ -145,9 +147,10 @@ fun tool(
     need: Need = Need.Read,
     destructive: Boolean = false,
     openWorld: Boolean = false,
+    readOnly: Boolean = need == Need.Read,
     args: Schema.() -> Unit = {},
     run: suspend Ctx.(Args) -> Answer,
-) = McpTool(name, title, description, need, need == Need.Read, destructive, openWorld, Schema().apply(args), run)
+) = McpTool(name, title, description, need, readOnly, destructive, openWorld, Schema().apply(args), run)
 
 private val pretty = Json { prettyPrint = true; encodeDefaults = true; explicitNulls = false }
 

@@ -49,7 +49,11 @@ fun StepStrip(step: StepView?, failed: String?, off: Boolean, running: Boolean, 
             step.page != null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill("HTTP ${step.page.status}", if (step.page.status in 200..299) Tone.Ok else Tone.Warn)
                 Body("${step.page.size / 1024} KB  ${step.page.title}", Modifier.weight(1f), color = Ink.Text2, maxLines = 1)
-                Text("Show page", Modifier.clip(PillShape).clickable(onClick = onPage).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 8.dp, vertical = 2.dp), style = Ink.action.copy(color = Ink.Accent))
+                Text(
+                    "Show page",
+                    Modifier.clip(PillShape).clickable(onClick = onPage).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 8.dp, vertical = 2.dp),
+                    style = Ink.action.copy(color = Ink.Accent),
+                )
             }
             else -> Value(step.value, step.count, referer)
         }

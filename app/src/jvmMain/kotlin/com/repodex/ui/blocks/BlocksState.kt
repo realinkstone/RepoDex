@@ -15,6 +15,7 @@ import com.repodex.core.blocks.Ask
 import com.repodex.core.blocks.Asks
 import com.repodex.core.blocks.BrowserPick
 import com.repodex.core.blocks.NewFromSite
+import com.repodex.core.blocks.PageAddress
 import com.repodex.core.blocks.SearchFinder
 import com.repodex.core.blocks.PickUpdate
 import com.repodex.core.blocks.Fetch
@@ -80,6 +81,9 @@ class BlocksState(val source: LocalSource, private val app: AppState) {
     private var job: Job? = null
     private var live: PickWindow? = null
     private var parsed: Pair<String, Document>? = null
+
+    // True while a step runs for the page the site window is on.
+    private var staying = false
 
     val dirty: Boolean get() = doc != saved
 
@@ -156,7 +160,8 @@ class BlocksState(val source: LocalSource, private val app: AppState) {
     private fun auto(m: Method): Sample = when (m) {
         Method.Search -> Sample()
         Method.Details, Method.Chapters -> Sample(id = firstId())
-        Method.Pages -> Sample(id = firstId(), chapter = firstChapter())
+        // The chapter comes from the chapters step, so its title does too.
+        Method.Pages -> Sample(id = samples[Method.Chapters]?.id?.takeIf { it.isNotBlank() } ?: firstId(), chapter = firstChapter())
     }
 
     private fun firstId(): String =
@@ -250,8 +255,30 @@ class BlocksState(val source: LocalSource, private val app: AppState) {
 
     fun pushAsk() {
         val pick = live ?: return
-        val prompt = ask()?.prompt
-        app.scope.launch { pick.update(PickUpdate.ask(prompt)) }
+        val question = question()
+        val address = siteAddress()
+        val move = !staying
+        app.scope.launch {
+            pick.update(question)
+            if (pick is LivePick && address != null) pick.follow(address, move)
+        }
+    }
+
+    private fun question() = PickUpdate.ask(
+        ask()?.prompt,
+        when (method) {
+            Method.Search -> "Look around, then press Pick to choose parts of the page."
+            Method.Details, Method.Chapters -> "Open any title you like, then press Pick."
+            Method.Pages -> "Open any chapter you like, then press Pick."
+        },
+    )
+
+    // The page of the site that belongs to this step. A block that sends a form gets a piece no window can open, so there it is the page of the title.
+    private fun siteAddress(): String? {
+        val (at, view) = page() ?: return null
+        if ((chain().getOrNull(at) as? Fetch)?.post != true) return view.url
+        val title = doc?.chain(Method.Details)?.firstNotNullOfOrNull { (it as? Fetch)?.takeIf { f -> f.on && !f.post } } ?: return view.url
+        return PageAddress.make(title.url, doc?.base.orEmpty(), sample(method)) ?: view.url
     }
 
     // The block that clicks go into: the one picked, or else the first list, object or values block.
@@ -327,10 +354,10 @@ class BlocksState(val source: LocalSource, private val app: AppState) {
             try {
                 running?.close()
                 if (pick is BrowserPick) pick.update(view.url, view.html, reveals())
-                pick.update(PickUpdate.ask(ask()?.prompt))
-                pick.open(view.url, view.html)
+                pick.update(question())
+                pick.open(if (mode == PickMode.Site) siteAddress() ?: view.url else view.url, view.html)
                 if (live !== pick) return@launch pick.close()
-                pick.update(PickUpdate.ask(ask()?.prompt))
+                pick.update(question())
                 liveMode = mode
                 liveAddress = (pick as? BrowserPick)?.address
                 liveOpen = pick.open
@@ -406,15 +433,86 @@ class BlocksState(val source: LocalSource, private val app: AppState) {
         app.scope.launch { pick.update(kotlinx.serialization.json.buildJsonObject { put("revealAll", kotlinx.serialization.json.JsonPrimitive(true)) }) }
     }
 
+    // The person can go anywhere in the site window. When they pick on the page of another title or chapter, the step reads that one from then on.
+    // Returns false when the click has nothing to go with, and says why on the page.
+    private suspend fun readWhere(pick: PickWindow, url: String): Boolean {
+        val here = siteAddress() ?: return false
+        val base = doc?.base.orEmpty()
+        // While search is not set up, its first link is often the front page, which is no title.
+        val front = method != Method.Search && PageAddress.same(url, base)
+        if (url.isBlank() || !front && PageAddress.same(url, here)) return true
+        val fetches = listOf(method, Method.Details).filter { it == method || method == Method.Chapters }
+            .flatMap { m -> doc?.chain(m).orEmpty().filterIsInstance<Fetch>().filter { it.on && !it.post }.map { it.url } }
+        val now = sample(method)
+        val known = when (method) {
+            Method.Search -> emptyList()
+            Method.Details, Method.Chapters -> if (listed(Method.Search)) ids(Method.Search, "mangaId") + now.id else emptyList()
+            Method.Pages -> if (listed(Method.Chapters)) ids(Method.Chapters, "id") + now.chapter else emptyList()
+        }
+        val found = if (front) null else PageAddress.read(fetches, base, url, now, known)
+        if (found == null) {
+            pick.update(
+                PickUpdate.say(
+                    when (method) {
+                        Method.Search -> "Search reads another page: $here. Press Browse and go back to it."
+                        Method.Details, Method.Chapters -> "This is not the page of a title. Press Browse, open a title, then press Pick."
+                        Method.Pages -> "This is not the page of a chapter. Press Browse, open a chapter, then press Pick."
+                    },
+                    false,
+                ),
+            )
+            return false
+        }
+        if (found == now) return true
+        pick.update(PickUpdate.busy("Reading this page the way the source does"))
+        // The details and the chapters belong to the same title, so both go on with it.
+        val both = if (method == Method.Details || method == Method.Chapters) listOf(Method.Details, Method.Chapters) else listOf(method)
+        both.forEach { m ->
+            samples[m] = found
+            if (m != method) outcomes.remove(m)
+        }
+        staying = true
+        try {
+            schedule(0)
+            while (true) {
+                val going = job ?: break
+                going.join()
+                if (going === job) break
+            }
+        } finally {
+            staying = false
+        }
+        if (sample(method) == found && page() != null) return true
+        pick.update(PickUpdate.say("The source could not read this page. ${outcomes[method]?.error.orEmpty()}".trim(), false))
+        return false
+    }
+
+    // Whether the list of a step is set up. One without a selector takes every link of the page, so its ids say nothing.
+    private fun listed(m: Method): Boolean = doc?.chain(m).orEmpty().none { it is MakeList && it.on && it.css.isBlank() }
+
+    private fun ids(m: Method, key: String): List<String> {
+        val list = when (val v = outcomes[m]?.result) {
+            is JsonObject -> v["results"] as? JsonArray
+            is JsonArray -> v
+            else -> null
+        }
+        return list.orEmpty().mapNotNull { ((it as? JsonObject)?.get(key) as? JsonPrimitive)?.content }
+    }
+
+    private fun missing(): String =
+        if (chain().filterIsInstance<Fetch>().any { it.on && it.browser }) "That part is not in the page the source gets, even with the browser on. Pick a part close to it."
+        else "That part is not in the page the source gets. The site's scripts make it, so turn on Use the browser in the fetch block."
+
     private suspend fun handle(pick: PickWindow, event: PickEvent) {
         when (event) {
             is PickEvent.Clicked -> {
+                if (pick is LivePick && !readWhere(pick, event.page)) return
                 val doc = document() ?: return
                 val element = PagePick.match(doc, event.print)
                 if (element == null) {
                     picked = null
                     suggestions = emptyList()
-                    pick.update(PickUpdate.say("That part is not in the page the source gets. The site's scripts make it, so turn on Use the browser in the fetch block.", false))
+                    pick.update(PickUpdate.say(missing(), false))
                 } else if (!event.menu && method == Method.Search && SearchFinder.isSearchBox(element)) {
                     searchBox()
                     said?.let { (text, ok) -> pick.update(PickUpdate.say(text, ok)) }

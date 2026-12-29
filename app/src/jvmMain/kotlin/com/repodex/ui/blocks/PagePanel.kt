@@ -93,7 +93,7 @@ fun PagePanel(app: AppState, state: BlocksState, modifier: Modifier) {
                 Box(Modifier.fillMaxWidth().weight(1f).padding(start = 8.dp, end = 8.dp, bottom = 8.dp), contentAlignment = Alignment.Center) {
                     when {
                         state.openingSite -> Waiting("Opening the site window")
-                        onSite -> EmptyState(InkIcons.Pointer, "Picking in the site window", "Click parts of the real site there. What fits them shows on the page and under Suggestions.") {
+                        onSite -> EmptyState(InkIcons.Pointer, "The site window is open", "The site works as usual there, so open the page you need first. Then press Pick at the bottom and click its parts.") {
                             KitButton("Pick here again", InkIcons.Undo, primary = true) { state.closeLive() }
                         }
                         else -> SitePane(state.liveAddress, app.palette, Modifier.fillMaxSize()) { state.openInBrowser() }
@@ -258,7 +258,8 @@ private fun AskBar(state: BlocksState, ask: Ask?) {
                 searching = false
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Field(pasted, { pasted = it }, Modifier.weight(1f), placeholder = "Click the site's search box, or paste the address of its results", mono = true, onDone = { if ("://" in pasted) use() })
+                val hint = "Click the site's search box, or paste the address of its results"
+                Field(pasted, { pasted = it }, Modifier.weight(1f), placeholder = hint, mono = true, onDone = { if ("://" in pasted) use() })
                 KitButton("Use", primary = true, enabled = "://" in pasted, onClick = use)
             }
         }
