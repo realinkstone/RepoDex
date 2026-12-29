@@ -1,5 +1,6 @@
 package com.repodex.ui.blocks
 
+import com.repodex.ui.InkIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,7 +82,7 @@ fun Guide(state: BlocksState) {
                         ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(if (mk == Mark.Ok) "✓" else "${i + 1}", style = Ink.label.copy(color = if (mk == Mark.Todo && state.method != m) Ink.Text2 else Ink.Bg, fontSize = 11.sp, fontWeight = FontWeight.Bold))
+                        Text(if (mk == Mark.Ok) "✓" else "${i + 1}", style = Ink.label.copy(color = if (mk == Mark.Todo && state.method != m) Ink.Text2 else Ink.OnAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold))
                     }
                     Text(m.title.substringBefore(" and"), Modifier.padding(start = 6.dp), style = Ink.small.copy(color = if (state.method == m) Ink.Text1 else Ink.Text2, fontWeight = if (state.method == m) FontWeight.Medium else FontWeight.Normal))
                 }
@@ -93,7 +92,7 @@ fun Guide(state: BlocksState) {
             Text("Save", Modifier.padding(start = 4.dp), style = Ink.small.copy(color = if (allOk) Ink.Ok else Ink.Text3))
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Outlined.Lightbulb, null, Modifier.size(16.dp), tint = Ink.Warn)
+            Icon(InkIcons.Bulb, null, Modifier.size(16.dp), tint = Ink.Warn)
             Text(next.text, Modifier.weight(1f), style = Ink.body)
             if (next.button != null && next.act != null) KitButton(next.button, primary = true, onClick = next.act)
         }

@@ -1,17 +1,33 @@
 package com.repodex.ui.editor
 
 import androidx.compose.ui.graphics.Color
+import com.repodex.ui.Ink
 
 // The kinds of pieces code is colored by.
-enum class TokenKind(val color: Color) {
-    Keyword(Color(0xFFC792EA)),
-    Text(Color(0xFFA5D6A7)),
-    Number(Color(0xFFF2C14E)),
-    Comment(Color(0xFF6B7080)),
-    Call(Color(0xFF82AAFF)),
-    Property(Color(0xFF89DDFF)),
-    Key(Color(0xFF89DDFF)),
-    Constant(Color(0xFFFF9E64)),
+enum class TokenKind {
+    Keyword,
+    Text,
+    Number,
+    Comment,
+    Call,
+    Property,
+    Key,
+    Constant,
+    ;
+
+    // Read from the theme on every use, so code follows a change of theme.
+    val color: Color
+        get() = Ink.colors.code.let {
+            when (this) {
+                Keyword -> it.keyword
+                Text -> it.text
+                Number -> it.number
+                Comment -> it.comment
+                Call -> it.call
+                Property, Key -> it.property
+                Constant -> it.constant
+            }
+        }
 }
 
 // One colored piece of code, from start to end.

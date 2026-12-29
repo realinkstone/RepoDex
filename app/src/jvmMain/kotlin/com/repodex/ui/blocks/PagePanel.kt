@@ -1,5 +1,6 @@
 package com.repodex.ui.blocks
 
+import com.repodex.ui.InkIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,12 +14,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AdsClick
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.OpenInBrowser
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,9 +57,9 @@ fun PagePanel(state: BlocksState, modifier: Modifier) {
                 Label(view?.let { "page of block ${it.first + 1}" } ?: "no page yet")
                 Body(view?.second?.url ?: "Run a fetch block to pick parts of its page.", color = Ink.Text2, maxLines = 1)
             }
-            KitButton("Open in my browser", Icons.Outlined.OpenInBrowser, enabled = view != null) { state.openLive(PickMode.Browser) }
-            if (Browser.helper != null) KitButton("Site window", Icons.Outlined.AdsClick, enabled = view != null) { state.openLive(PickMode.Site) }
-            if (state.liveOpen && state.liveMode != PickMode.Inside) KitButton("Stop", Icons.Outlined.Close) { state.closeLive() }
+            KitButton("Open in my browser", InkIcons.External, enabled = view != null) { state.openLive(PickMode.Browser) }
+            if (Browser.helper != null) KitButton("Site window", InkIcons.Pointer, enabled = view != null) { state.openLive(PickMode.Site) }
+            if (state.liveOpen && state.liveMode != PickMode.Inside) KitButton("Stop", InkIcons.Close) { state.closeLive() }
         }
         if (state.ask() == null && state.tab != PanelTab.Page) Row(
             Modifier.fillMaxWidth().padding(top = 6.dp).clip(Corner).background(Ink.Accent.copy(alpha = 0.10f)).padding(horizontal = 8.dp, vertical = 5.dp),
@@ -130,7 +125,7 @@ fun SuggestionCard(s: Suggestion, use: () -> Unit) {
             Body(s.detail, color = Ink.Text3, maxLines = 2)
             s.sample.take(3).forEach { Mono(it, color = Ink.Text2, maxLines = 1) }
         }
-        KitButton(if (done) "Done" else if (s.copy != null) "Copy" else "Use", if (done) Icons.Outlined.Check else if (s.copy != null) Icons.Outlined.ContentCopy else null, primary = !done && s.copy == null) {
+        KitButton(if (done) "Done" else if (s.copy != null) "Copy" else "Use", if (done) InkIcons.Check else if (s.copy != null) InkIcons.Copy else null, primary = !done && s.copy == null) {
             use()
             done = true
         }
@@ -175,7 +170,7 @@ private fun CodeView(state: BlocksState) {
     val code = remember(state.doc) { state.doc?.let(BlockCode::write).orEmpty() }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Label("index.js as it will be saved, plain JavaScript any app can run", Modifier.weight(1f))
-        KitButton("Copy", Icons.Outlined.ContentCopy) { com.repodex.ui.Files.copy(code) }
+        KitButton("Copy", InkIcons.Copy) { com.repodex.ui.Files.copy(code) }
     }
     SelectionContainer {
         Text(code, Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 6.dp), style = CodeStyle.copy(color = Ink.Text2))

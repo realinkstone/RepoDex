@@ -1,8 +1,6 @@
 package com.repodex.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -12,16 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.VerifiedUser
-import com.repodex.core.Browser
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Science
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -35,21 +27,30 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
+import com.repodex.core.Browser
 import com.repodex.core.LoadState
 import com.repodex.core.PrefsStore
 import com.repodex.core.SourceSession
+import com.repodex.core.blocks.Feed
+import com.repodex.core.blocks.Method
 import com.repodex.ui.AppState
 import com.repodex.ui.Body
 import com.repodex.ui.Choice
+import com.repodex.ui.EmptyState
 import com.repodex.ui.Field
 import com.repodex.ui.Ink
+import com.repodex.ui.InkIcons
+import com.repodex.ui.Keys
 import com.repodex.ui.KitButton
 import com.repodex.ui.Label
 import com.repodex.ui.Mono
 import com.repodex.ui.Pill
+import com.repodex.ui.RailChoice
+import com.repodex.ui.Screen
 import com.repodex.ui.ScreenBar
 import com.repodex.ui.SourcePicker
 import com.repodex.ui.Tone
+import com.repodex.ui.VLine
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -65,7 +66,7 @@ fun PlaygroundScreen(app: AppState) {
     Column(Modifier.fillMaxSize()) {
         val prefs by PrefsStore.prefs.collectAsState()
         val shownPath = current.source.file?.let { f -> app.opened.value?.path?.let { f.relativeToOrNull(it)?.path } ?: f.path }.orEmpty()
-        ScreenBar(Icons.Outlined.Science, "Playground", shownPath) {
+        ScreenBar("Playground", shownPath) {
             SourcePicker(app)
             when (val l = load) {
                 is LoadState.Ready -> Pill("${l.methods.size} methods", Tone.Ok)
@@ -76,7 +77,7 @@ fun PlaygroundScreen(app: AppState) {
             if (prefs.watchFile) Pill("watching file", Tone.Ok)
             current.source.entry.website?.takeIf { Browser.broker != null }?.let { site ->
                 if (app.solving) Pill("pass the check in the window, it closes by itself", Tone.Accent)
-                KitButton("Pass a bot check", Icons.Outlined.VerifiedUser, enabled = !app.solving) {
+                KitButton("Pass a bot check", InkIcons.Shield, enabled = !app.solving) {
                     app.scope.launch {
                         app.solving = true
                         try {
@@ -89,8 +90,8 @@ fun PlaygroundScreen(app: AppState) {
                     }
                 }
             }
-            current.source.file?.let { f -> KitButton("Edit code", Icons.Outlined.Code) { app.edit(f) } }
-            KitButton("Reload", Icons.Outlined.Refresh) { app.scope.launch { current.reload(); app.play.loadFeeds(app.scope, current) } }
+            current.source.file?.let { f -> KitButton("Edit code", InkIcons.Code) { app.edit(f) } }
+            KitButton("Reload", InkIcons.Refresh) { app.scope.launch { current.reload(); app.play.loadFeeds(app.scope, current) } }
         }
         WatchFile(app, current, prefs.watchFile)
         LaunchedEffect(current) {
@@ -99,7 +100,7 @@ fun PlaygroundScreen(app: AppState) {
         }
         Row(Modifier.fillMaxSize()) {
             Inputs(app, current, (load as? LoadState.Ready)?.methods.orEmpty())
-            Box(Modifier.width(1.dp).fillMaxHeight().background(Ink.Line))
+            VLine()
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 (load as? LoadState.Broken)?.let { broken ->
                     Column(Modifier.padding(12.dp)) {
@@ -136,7 +137,7 @@ private fun Inputs(app: AppState, session: SourceSession, methods: List<String>)
     val video = session.source.entry.isVideo
     val run = { play.run(app.scope, session) }
     Column(
-        Modifier.width(230.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(10.dp)
+        Modifier.width(250.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(start = 26.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)
             .onPreviewKeyEvent { e -> (e.type == KeyEventType.KeyDown && (e.isCtrlPressed || e.isMetaPressed) && e.key == Key.Enter).also { if (it) run() } },
     ) {
         Label("Methods")
@@ -144,7 +145,7 @@ private fun Inputs(app: AppState, session: SourceSession, methods: List<String>)
             val has = m == PlayMethod.Custom || m.js in methods || methods.isEmpty()
             val hidden = (m == PlayMethod.Videos && !video) || (m == PlayMethod.Open && video && "getChapterDetails" !in methods)
             if (!hidden && (has || m.js == "getSearchResults")) {
-                Choice(m.label, play.method == m, Modifier.fillMaxWidth()) { play.method = m }
+                RailChoice(m.label, play.method == m) { play.method = m }
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -182,7 +183,7 @@ private fun Inputs(app: AppState, session: SourceSession, methods: List<String>)
             PlayMethod.Genres -> Body("Lists the genres. Pick one in the result to browse by it.", color = Ink.Text3)
         }
         Spacer(Modifier.height(12.dp))
-        KitButton(if (play.busy) "Running" else "Run", Icons.Outlined.PlayArrow, Modifier.fillMaxWidth(), primary = true, enabled = !play.busy, onClick = run)
+        KitButton(if (play.busy) "Running" else "Run", InkIcons.Play, Modifier.fillMaxWidth(), primary = true, enabled = !play.busy, onClick = run)
         Body(com.repodex.ui.Keys.say("Ctrl+Enter runs too. Click a title, a chapter or a genre in the result to go on."), Modifier.padding(top = 10.dp), color = Ink.Text3)
     }
 }
@@ -190,10 +191,9 @@ private fun Inputs(app: AppState, session: SourceSession, methods: List<String>)
 @Composable
 private fun NoSource(app: AppState) {
     Column(Modifier.fillMaxSize()) {
-        ScreenBar(Icons.Outlined.Science, "Playground")
-        Column(Modifier.padding(16.dp)) {
-            Body("Open a repository or a source file on Start first.", color = Ink.Text2)
-            KitButton("Go to Start", modifier = Modifier.padding(top = 10.dp)) { app.screen = com.repodex.ui.Screen.Start }
+        ScreenBar("Playground")
+        EmptyState(InkIcons.Flask, "No source picked", "Open a repository or a source file on Start. Then run any of its methods here and see what an app would show.") {
+            KitButton("Go to Start", primary = true) { app.screen = Screen.Start }
         }
     }
 }

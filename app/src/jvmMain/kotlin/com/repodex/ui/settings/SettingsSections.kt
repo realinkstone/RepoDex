@@ -1,5 +1,6 @@
 package com.repodex.ui.settings
 
+import com.repodex.ui.InkIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -7,9 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -103,7 +101,7 @@ fun AlertSettings(app: AppState) {
     Field(p.ntfyUrl, { v -> PrefsStore.update { it.copy(ntfyUrl = v) } }, Modifier.fillMaxWidth().padding(top = 6.dp), placeholder = "ntfy topic address, such as https://ntfy.sh/my-topic", mono = true)
     Field(p.discordWebhook, { v -> PrefsStore.update { it.copy(discordWebhook = v) } }, Modifier.fillMaxWidth().padding(top = 6.dp), placeholder = "Discord webhook address", mono = true)
     Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        KitButton("Send a test notice", Icons.AutoMirrored.Outlined.Send) {
+        KitButton("Send a test notice", InkIcons.Send) {
             app.scope.launch {
                 val problems = withContext(Dispatchers.IO) { Alerts.send("RepoDex test", "Alerts work. Broken sources will show like this.") }
                 test = if (problems.isEmpty()) "Sent" else problems.joinToString()
@@ -133,7 +131,7 @@ fun BrowserSettings() {
     Setting("Helper", Browser.missing ?: "Ready", wide = true) { Mono(Browser.shown, color = if (Browser.missing == null) Ink.Ok else Ink.Warn) }
     Setting("Helper file", "Pick another helper, like ${webHelperName ?: "repodex-web"}. Used after a restart.", wide = true) {
         Field(p.webHelper, { v -> PrefsStore.update { it.copy(webHelper = v.trim().trim('"')) } }, Modifier.weight(1f), placeholder = "Empty finds one by itself", mono = true)
-        KitButton("Pick", Icons.Outlined.FolderOpen, Modifier.padding(start = 6.dp)) {
+        KitButton("Pick", InkIcons.FolderOpen, Modifier.padding(start = 6.dp)) {
             com.repodex.ui.Files.pickFile("Pick the browser helper", webHelperName?.substringAfterLast('.', "")?.takeIf { it.isNotEmpty() })?.let { f -> PrefsStore.update { it.copy(webHelper = f.absolutePath) } }
         }
     }

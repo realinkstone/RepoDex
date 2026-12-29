@@ -1,5 +1,7 @@
 package com.repodex.ui.screens
 
+import com.repodex.ui.VLine
+import com.repodex.ui.InkIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,8 +19,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -56,17 +56,17 @@ fun ConsoleScreen(app: AppState) {
     val session by app.session.collectAsState()
     val current = session
     Column(Modifier.fillMaxSize()) {
-        ScreenBar(Icons.Outlined.Terminal, "JS console", "inside the source, with App, cheerio and CryptoJS. source is the Source instance") {
+        ScreenBar("Console", "Runs inside the source, with App, cheerio and CryptoJS. The source itself is called source") {
             SourcePicker(app)
             KitButton("Clear") { app.transcript.clear() }
         }
         if (current == null) {
-            Body("Open a source first.", Modifier.padding(12.dp), color = Ink.Text3)
+            Body("Open a source first.", Modifier.padding(horizontal = 26.dp, vertical = 12.dp), color = Ink.Text3)
             return@Column
         }
         Row(Modifier.fillMaxSize()) {
             Transcript(app, current, Modifier.weight(1.3f))
-            Box(Modifier.width(1.dp).fillMaxHeight().background(Ink.Line))
+            VLine()
             Settings(current, Modifier.weight(1f))
         }
     }
@@ -94,7 +94,7 @@ private fun Transcript(app: AppState, session: SourceSession, modifier: Modifier
             }
         }
     }
-    Column(modifier.fillMaxHeight().padding(10.dp)) {
+    Column(modifier.fillMaxHeight().padding(start = 26.dp, end = 16.dp, top = 10.dp, bottom = 14.dp)) {
         SelectionContainer(Modifier.weight(1f)) {
             LazyColumn(state = list) {
                 items(app.transcript.size) { i ->
@@ -122,7 +122,7 @@ private fun Transcript(app: AppState, session: SourceSession, modifier: Modifier
         }
         val latest = logs.lastOrNull { it.sourceId == session.source.entry.id && it.level == LogLevel.Error }
         latest?.let { Mono("last console error: ${it.text}", maxLines = 1, color = Ink.Bad) }
-        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Field(line, { line = it }, Modifier.weight(1f), placeholder = "await source.getMangaDetails('…')", mono = true, onDone = run)
             KitButton(if (busy) "Running" else "Run", primary = true, enabled = !busy, onClick = run)
         }
@@ -134,7 +134,7 @@ private fun Settings(session: SourceSession, modifier: Modifier) {
     val id = session.source.entry.id
     val values by SourceStore.settingsOf(id).collectAsState()
     val state by SourceStore.stateOf(id).collectAsState()
-    Column(modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(10.dp)) {
+    Column(modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 22.dp, top = 10.dp, bottom = 14.dp)) {
         Label("Source settings, from settingsSchema")
         val schema = session.source.entry.settingsSchema
         if (schema.isEmpty()) Body("This source has no settings.", color = Ink.Text3)

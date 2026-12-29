@@ -1,5 +1,6 @@
 package com.repodex.setup
 
+import com.repodex.ui.InkIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,14 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.window.WindowDraggableArea
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.HorizontalRule
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -132,8 +125,8 @@ private fun Bar(model: SetupModel, onMinimize: () -> Unit, onClose: () -> Unit) 
     Row(Modifier.fillMaxWidth().height(40.dp).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Mark.plain, null, Modifier.size(18.dp), tint = Color.Unspecified)
         Text(if (model.mode == SetupMode.Uninstall) "Remove RepoDex" else "RepoDex Setup", Modifier.padding(start = 8.dp).weight(1f), style = Ink.small)
-        BarButton(Icons.Outlined.HorizontalRule, true, onMinimize)
-        BarButton(Icons.Outlined.Close, model.canClose, onClose)
+        BarButton(InkIcons.Minus, true, onMinimize)
+        BarButton(InkIcons.Close, model.canClose, onClose)
     }
 }
 
@@ -170,7 +163,7 @@ private fun ColumnScope.Welcome(model: SetupModel) {
             Body("Install folder", color = Ink.Text3)
             Mono(model.appFolder.path, maxLines = 2)
         }
-        if (was == null) KitButton("Change", Icons.Outlined.FolderOpen) { Files.pickFolder("Where should RepoDex go?")?.let(model::pickedApp) }
+        if (was == null) KitButton("Change", InkIcons.FolderOpen) { Files.pickFolder("Where should RepoDex go?")?.let(model::pickedApp) }
     }
     Spacer(Modifier.height(10.dp))
     Toggle("Start menu shortcut", checked = model.menu) { model.menu = it }
@@ -198,9 +191,9 @@ private fun ColumnScope.Working(model: SetupModel) {
         Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 when (state) {
-                    PhaseState.Done -> Icons.Outlined.CheckCircle
-                    PhaseState.Running -> Icons.Outlined.Sync
-                    else -> Icons.Outlined.RadioButtonUnchecked
+                    PhaseState.Done -> InkIcons.Seal
+                    PhaseState.Running -> InkIcons.Sync
+                    else -> InkIcons.Circle
                 },
                 null,
                 Modifier.size(16.dp),
@@ -220,7 +213,7 @@ private fun ColumnScope.Working(model: SetupModel) {
 
 @Composable
 private fun ColumnScope.Done(model: SetupModel, close: () -> Unit) {
-    Icon(Icons.Outlined.CheckCircle, null, Modifier.padding(top = 10.dp).size(34.dp), tint = Ink.Ok)
+    Icon(InkIcons.Seal, null, Modifier.padding(top = 10.dp).size(34.dp), tint = Ink.Ok)
     Title(if (model.updating) "RepoDex is up to date" else "RepoDex is installed", "It is in ${model.appFolder.path}. Remove it any time from the apps of Windows.")
     Toggle("Open RepoDex now", checked = model.openAfter) { model.openAfter = it }
     Buttons { KitButton("Finish", primary = true) { close() } }
@@ -228,7 +221,7 @@ private fun ColumnScope.Done(model: SetupModel, close: () -> Unit) {
 
 @Composable
 private fun ColumnScope.Failed(model: SetupModel, close: () -> Unit) {
-    Icon(Icons.Outlined.ErrorOutline, null, Modifier.padding(top = 10.dp).size(34.dp), tint = Ink.Bad)
+    Icon(InkIcons.Alert, null, Modifier.padding(top = 10.dp).size(34.dp), tint = Ink.Bad)
     Title("That did not work", model.failure ?: "Something went wrong.")
     Body("The log is in ${SetupLog.file.path}", color = Ink.Text3)
     Buttons {
@@ -250,7 +243,7 @@ private fun ColumnScope.Remove(model: SetupModel, close: () -> Unit) {
 
 @Composable
 private fun ColumnScope.Removed(close: () -> Unit) {
-    Icon(Icons.Outlined.CheckCircle, null, Modifier.padding(top = 10.dp).size(34.dp), tint = Ink.Ok)
+    Icon(InkIcons.Seal, null, Modifier.padding(top = 10.dp).size(34.dp), tint = Ink.Ok)
     Title("RepoDex will be gone in a moment", "The files go as soon as this window closes.")
     Buttons { KitButton("Close", primary = true) { close() } }
 }

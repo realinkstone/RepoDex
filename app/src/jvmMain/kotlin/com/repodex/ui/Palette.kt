@@ -14,22 +14,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Science
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Sync
-import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -54,9 +46,12 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.repodex.core.CheckAll
+import com.repodex.core.History
 import com.repodex.core.PrefsStore
-import kotlinx.coroutines.launch
 import java.io.File
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 
 // One thing the palette can do.
 private class Command(val title: String, val group: String, val icon: ImageVector, val hint: String = "", val run: () -> Unit)
@@ -65,23 +60,23 @@ private fun commands(app: AppState): List<Command> {
     val opened = app.opened.value
     val list = mutableListOf<Command>()
     Screen.entries.forEach { s -> list += Command(s.title, "Screen", s.icon) { app.screen = s } }
-    list += Command("New source from a site", "Action", Icons.Outlined.AddCircleOutline, "Blocks") { app.makeSource = true; app.screen = Screen.Blocks }
-    list += Command("Open a folder", "Action", Icons.Outlined.FolderOpen) { Files.pickFolder("Open a repository or source folder")?.let { app.open(it) } }
+    list += Command("New source from a site", "Action", InkIcons.PlusCircle, "Blocks") { app.makeSource = true; app.screen = Screen.Blocks }
+    list += Command("Open a folder", "Action", InkIcons.FolderOpen) { Files.pickFolder("Open a repository or source folder")?.let { app.open(it) } }
     if (opened?.isRepo == true) {
-        list += Command("Check all sources", "Action", Icons.Outlined.TaskAlt, "${opened.sources.size} sources") {
+        list += Command("Check all sources", "Action", InkIcons.Seal, "${opened.sources.size} sources") {
             app.checks.start(opened.path.absolutePath, opened.sources)
             app.screen = Screen.CheckAll
         }
-        list += Command("Update the repository", "Action", Icons.Outlined.Sync) { app.scope.launch { app.notice = app.updateRepo() } }
+        list += Command("Update the repository", "Action", InkIcons.Sync) { app.scope.launch { app.notice = app.updateRepo() } }
     }
     opened?.sources?.forEach { s ->
         val name = s.entry.name.ifBlank { s.entry.id }
-        list += Command(name, "Run", Icons.Outlined.Science, s.entry.id) { app.select(s); app.screen = Screen.Playground }
-        s.file?.let { f -> list += Command(name, "Edit", Icons.Outlined.Code, f.name) { app.select(s); app.edit(f) } }
-        list += Command(name, "Blocks", Icons.Outlined.Widgets, s.entry.id) { app.select(s); app.screen = Screen.Blocks }
+        list += Command(name, "Run", InkIcons.Flask, s.entry.id) { app.select(s); app.screen = Screen.Playground }
+        s.file?.let { f -> list += Command(name, "Edit", InkIcons.Code, f.name) { app.select(s); app.edit(f) } }
+        list += Command(name, "Blocks", InkIcons.Blocks, s.entry.id) { app.select(s); app.screen = Screen.Blocks }
     }
     PrefsStore.now.recent.filter { it != opened?.path?.absolutePath }.forEach { path ->
-        list += Command(File(path).name, "Recent", Icons.Outlined.History, path) { app.open(File(path)) }
+        list += Command(File(path).name, "Recent", InkIcons.History, path) { app.open(File(path)) }
     }
     return list
 }
@@ -115,15 +110,15 @@ fun Palette(app: AppState) {
         c?.run?.invoke()
     }
     Box(
-        Modifier.fillMaxSize().background(Color(0x99000000)).clickable(MutableInteractionSource(), null) { app.palette = false },
+        Modifier.fillMaxSize().background(Ink.Scrim).clickable(MutableInteractionSource(), null) { app.palette = false },
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
-            Modifier.padding(top = 70.dp).width(620.dp).clip(Corner).background(Ink.Surface).border(1.dp, Ink.Line2, Corner)
+            Modifier.padding(top = 70.dp).width(620.dp).shadow(24.dp, CardShape).clip(CardShape).background(Ink.Raised).border(1.dp, Ink.Line2, CardShape)
                 .clickable(MutableInteractionSource(), null) {},
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Search, null, Modifier.size(18.dp), tint = Ink.Text3)
+                Icon(InkIcons.Search, null, Modifier.size(18.dp), tint = Ink.Text3)
                 Box(Modifier.weight(1f).padding(start = 10.dp)) {
                     if (query.isEmpty()) Text("Go to a screen, source or action", style = Ink.body.copy(color = Ink.Text3))
                     BasicTextField(
@@ -158,8 +153,8 @@ fun Palette(app: AppState) {
                     ) {
                         Icon(c.icon, null, Modifier.size(16.dp), tint = if (i == picked) Ink.Accent else Ink.Text3)
                         Text(c.title, Modifier.weight(1f), style = Ink.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (c.hint.isNotBlank()) Text(c.hint, Modifier.weight(0.6f, fill = false), style = Ink.small.copy(color = Ink.Text3), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(c.group, style = Ink.label)
+                        if (c.hint.isNotBlank()) Text(c.hint, Modifier.widthIn(max = 220.dp), style = Ink.small.copy(color = Ink.Text3), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(c.group.uppercase(), style = Ink.label)
                     }
                 }
             }

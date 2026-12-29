@@ -1,8 +1,5 @@
 package com.repodex.ui.blocks
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,10 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.outlined.AutoFixHigh
-import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,8 +21,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.repodex.core.blocks.NewFromSite
@@ -37,12 +28,14 @@ import com.repodex.core.blocks.Templates
 import com.repodex.ui.AppState
 import com.repodex.ui.Body
 import com.repodex.ui.Choice
-import com.repodex.ui.Corner
+import com.repodex.ui.Door
 import com.repodex.ui.Field
 import com.repodex.ui.Ink
+import com.repodex.ui.InkIcons
 import com.repodex.ui.KitButton
 import com.repodex.ui.Label
 import com.repodex.ui.Screen
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 // Step one of making a source with blocks: paste the site, press Make it. Everything else is guessed and can be changed after.
@@ -60,7 +53,7 @@ fun NewSourcePanel(app: AppState, cancel: (() -> Unit)?) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Outlined.AddCircleOutline, null, Modifier.size(22.dp), tint = Ink.Accent)
+                Icon(InkIcons.PlusCircle, null, Modifier.size(22.dp), tint = Ink.Accent)
                 Text("New source from a site", style = Ink.body.copy(fontWeight = FontWeight.Medium))
             }
             Body("Paste the address of the site and press Make it. RepoDex looks at the site, picks the blocks that fit, and runs them. Then a guide on top tells you what to click next.", color = Ink.Text2)
@@ -84,7 +77,7 @@ fun NewSourcePanel(app: AppState, cancel: (() -> Unit)?) {
                 color = Ink.Text3,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                KitButton(busy ?: "Make it", Icons.Outlined.AutoFixHigh, primary = true, enabled = busy == null && site.contains('.')) {
+                KitButton(busy ?: "Make it", InkIcons.Sparkles, primary = true, enabled = busy == null && site.contains('.')) {
                     scope.launch {
                         busy = "Looking at the site…"
                         try {
@@ -115,30 +108,12 @@ fun NewSourcePanel(app: AppState, cancel: (() -> Unit)?) {
 // Shown for a source that has no blocks: make a new source, or turn this one into blocks.
 @Composable
 fun ChoosePanel(state: BlocksState, newSource: () -> Unit, convert: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Column(Modifier.widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Outlined.Widgets, null, Modifier.size(22.dp), tint = Ink.Accent)
-                Text("Blocks", style = Ink.body.copy(fontWeight = FontWeight.Medium))
-            }
-            Body("Blocks make a source without writing code. Pick what you want to do.", color = Ink.Text2)
-            Card(Icons.Outlined.AddCircleOutline, "Make a new source from a site", "Paste a site address. Best for starting fresh.", primary = true, onClick = newSource)
-            Card(Icons.Outlined.Widgets, "Turn ${state.source.entry.name} into blocks", "Replaces its index.js when you save. The old file is kept in RepoDex's backups.", primary = false, onClick = convert)
-        }
-    }
-}
-
-@Composable
-private fun Card(icon: ImageVector, title: String, about: String, primary: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(Corner).border(1.dp, if (primary) Ink.Accent else Ink.Line, Corner).background(Ink.Raised).clickable(onClick = onClick).padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(icon, null, Modifier.size(20.dp), tint = if (primary) Ink.Accent else Ink.Text2)
-        Column {
-            Text(title, style = Ink.body)
-            Body(about, color = Ink.Text3)
+    Column(Modifier.fillMaxSize().padding(start = 26.dp, end = 22.dp, top = 20.dp)) {
+        Text("A source without writing code", style = Ink.serif(36))
+        Body("Pick what each block reads from the site, and RepoDex writes the index.js.", Modifier.padding(top = 4.dp, bottom = 20.dp), color = Ink.Text2)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Door("Start from a site", "Paste its address and pick from the page", InkIcons.Globe, false, Modifier.weight(1f), newSource)
+            Door("Turn ${state.source.entry.name} into blocks", "Its index.js is replaced when you save, and kept in the backups", InkIcons.Blocks, false, Modifier.weight(1f), convert)
         }
     }
 }

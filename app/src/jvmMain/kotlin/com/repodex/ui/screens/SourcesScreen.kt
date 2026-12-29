@@ -1,71 +1,73 @@
 package com.repodex.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CheckBox
-import androidx.compose.material.icons.outlined.Tag
-import com.repodex.core.RepoTools
-import androidx.compose.material.icons.outlined.CheckBoxOutlineBlank
-import androidx.compose.material.icons.outlined.Commit
-import androidx.compose.material.icons.outlined.FilterAltOff
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.repodex.engine.check.SourceReport
-import com.repodex.engine.repo.LocalSource
+import com.repodex.core.CheckAll
 import com.repodex.core.Facet
 import com.repodex.core.Git
-import com.repodex.core.Workspaces
-import androidx.compose.runtime.produceState
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import com.repodex.core.Opened
+import com.repodex.core.RepoTools
 import com.repodex.core.SourceFilter
+import com.repodex.core.Workspaces
+import com.repodex.core.blocks.Fix
+import com.repodex.engine.check.SourceReport
+import com.repodex.engine.repo.LocalSource
 import com.repodex.ui.AppState
-import com.repodex.ui.Body
-import com.repodex.ui.Choice
-import com.repodex.ui.Corner
+import com.repodex.ui.DropChip
+import com.repodex.ui.DropLine
+import com.repodex.ui.EmptyState
 import com.repodex.ui.Field
+import com.repodex.ui.Figure
+import com.repodex.ui.Figures
 import com.repodex.ui.HLine
 import com.repodex.ui.Ink
+import com.repodex.ui.InkIcons
 import com.repodex.ui.KitButton
-import com.repodex.ui.Label
 import com.repodex.ui.Mono
 import com.repodex.ui.Screen
 import com.repodex.ui.ScreenBar
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-// Every source of the open repository, with search, groups of filters, sorting and actions on each one.
+// Every source of the open repository as cards, with search, filters and sorting over them. A card opens on a sheet at the side.
 @Composable
 fun SourcesScreen(app: AppState) {
     val opened by app.opened.collectAsState()
@@ -79,96 +81,119 @@ fun SourcesScreen(app: AppState) {
     val sources = repo?.sources.orEmpty()
     val f = app.sourceFilters
     val shown = remember(sources, reports, f) { SourceFilter.sort(SourceFilter.apply(sources, reports, f.find, f.picked), f.sort, reports) }
-    Column(Modifier.fillMaxSize()) {
-        ScreenBar(Icons.Outlined.Inventory2, "Sources", repo?.let { "${it.title}, ${shown.size} of ${sources.size} shown" } ?: "open a repository first") {
-            Field(f.find, { text -> app.sourceFilters = f.copy(find = text) }, Modifier.width(260.dp), placeholder = "Find by name, id, site or description")
-            repo?.repo?.let { folder ->
-                val stale by produceState(emptyList(), folder, sources) { value = withContext(Dispatchers.IO) { RepoTools.staleHashes(folder) } }
-                if (stale.isNotEmpty()) {
-                    KitButton("Fix ${stale.size} sha256", Icons.Outlined.Tag) {
-                        app.notice = "Updated the sha256 of ${RepoTools.fixHashes(folder, stale)} sources"
-                        app.refresh()
-                    }
-                }
-                KitButton("New source", Icons.Outlined.Add) { app.newSource = !app.newSource }
-            }
-            KitButton("Check shown", Icons.Outlined.PlayArrow, primary = true, enabled = repo != null && shown.isNotEmpty() && !run.running) {
-                app.checks.start(path!!, shown, partial = shown.size < sources.size)
-                app.screen = Screen.CheckAll
-            }
-        }
-        if (repo == null) {
-            com.repodex.ui.EmptyState(Icons.Outlined.Inventory2, "No repository open", "Open a repository folder, or get one from GitHub or a link. Its sources show here with filters, checks and actions.") {
+    if (repo == null) {
+        Column(Modifier.fillMaxSize()) {
+            ScreenBar("Sources", "open a repository first")
+            EmptyState(InkIcons.Shelf, "No repository open", "Open a repository folder, or get one from GitHub or a link. Its sources show here with filters, checks and actions.") {
                 KitButton("Go to Start", primary = true) { app.screen = Screen.Start }
             }
-            return@Column
         }
-        Row(Modifier.fillMaxSize()) {
-            Filters(app, repo, sources, reports)
-            Box(Modifier.width(1.dp).fillMaxHeight().background(Ink.Line))
-            Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 12.dp)) {
-                Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Label("Sort", Modifier.padding(end = 4.dp, top = 6.dp))
-                    SourceFilter.sorts.forEach { s -> Choice(s, f.sort == s) { app.sourceFilters = f.copy(sort = s) } }
-                    Box(Modifier.weight(1f))
-                }
-                OriginLine(app, repo)
-                if (app.newSource) repo.repo?.let { folder -> NewSourcePanel(app, folder, null) { app.newSource = false } }
-                LazyColumn(Modifier.weight(1f)) {
-                    items(shown, key = { it.entry.id }) { s ->
-                        HLine()
-                        SourceLine(app, repo, s, reports[s.entry.id])
+        return
+    }
+    val picked = sources.firstOrNull { it.entry.id == app.openSource }
+    Row(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            ScreenBar("Sources", if (shown.size == sources.size) "${repo.title}, ${sources.size} in all" else "${repo.title}, ${shown.size} of ${sources.size} shown") {
+                repo.repo?.let { folder ->
+                    val stale by produceState(emptyList(), folder, sources) { value = withContext(Dispatchers.IO) { RepoTools.staleHashes(folder) } }
+                    if (stale.isNotEmpty()) {
+                        KitButton("Fix ${stale.size} sha256", InkIcons.Hash) {
+                            app.notice = "Updated the sha256 of ${RepoTools.fixHashes(folder, stale)} sources"
+                            app.refresh()
+                        }
                     }
-                    if (shown.isEmpty()) item { Body("No source matches. Clear a filter on the left.", Modifier.padding(top = 12.dp), color = Ink.Text3) }
+                    KitButton("New source", InkIcons.Plus) { app.newSource = !app.newSource }
                 }
+                KitButton(if (shown.size == sources.size) "Check all" else "Check ${shown.size}", InkIcons.Play, primary = true, enabled = shown.isNotEmpty() && !run.running) {
+                    app.checks.start(repo.path.absolutePath, shown, partial = shown.size < sources.size)
+                    app.screen = Screen.CheckAll
+                }
+            }
+            Results(app, sources, reports, Modifier.padding(start = 26.dp, end = 22.dp))
+            Toolbar(app, sources, reports, Modifier.padding(start = 26.dp, end = 22.dp, top = 14.dp, bottom = 12.dp))
+            if (app.newSource) repo.repo?.let { folder -> Box(Modifier.padding(horizontal = 26.dp)) { NewSourcePanel(app, folder, null) { app.newSource = false } } }
+            LazyVerticalGrid(
+                GridCells.Adaptive(272.dp),
+                Modifier.weight(1f),
+                contentPadding = PaddingValues(start = 26.dp, end = 22.dp, bottom = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(shown, key = { it.entry.id }) { s ->
+                    SourceCard(app, repo, s, reports[s.entry.id], picked = s.entry.id == picked?.entry?.id) {
+                        app.openSource = if (app.openSource == s.entry.id) null else s.entry.id
+                    }
+                }
+                if (shown.isEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        EmptyState(InkIcons.Search, "No source matches", "Try other words, or take a filter off.", Modifier.height(320.dp)) {
+                            KitButton("Clear the filters") { app.sourceFilters = f.copy(find = "", picked = emptyMap()) }
+                        }
+                    }
+                }
+            }
+            OriginLine(app, repo)
+        }
+        AnimatedVisibility(picked != null, enter = expandHorizontally(tween(260)) + fadeIn(tween(200)), exit = shrinkHorizontally(tween(200)) + fadeOut(tween(120))) {
+            // The last source stays on the sheet while it slides away.
+            var last by remember { mutableStateOf(picked) }
+            if (picked != null) last = picked
+            last?.let { s -> SourceSheet(app, repo, s, reports[s.entry.id]) { app.openSource = null } }
+        }
+    }
+}
+
+// How the sources did in their last check. A figure is also the filter for its sources.
+@Composable
+private fun Results(app: AppState, sources: List<LocalSource>, reports: Map<String, SourceReport>, modifier: Modifier) {
+    val f = app.sourceFilters
+    val counts = remember(sources, reports) { sources.groupingBy { SourceFilter.resultOf(reports[it.entry.id]) }.eachCount() }
+    val picked = f.picked["result"].orEmpty()
+    fun only(result: String?) {
+        val next = if (result == null || picked == setOf(result)) emptySet() else setOf(result)
+        app.sourceFilters = f.copy(picked = f.picked + ("result" to next))
+    }
+    val figures = listOf("Working" to Ink.Ok, "Warning" to Ink.Warn, "Broken" to Ink.Bad, "Not checked" to Ink.Text3).map { (result, color) ->
+        val count = counts[result] ?: 0
+        Figure(if (setOf(result) == picked) "$result, shown" else result, "$count", if (count == 0) Ink.Text3 else color) { only(result) }
+    }
+    Figures(listOf(Figure("Sources", "${sources.size}") { only(null) }) + figures, modifier)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Toolbar(app: AppState, sources: List<LocalSource>, reports: Map<String, SourceReport>, modifier: Modifier) {
+    val f = app.sourceFilters
+    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        Field(f.find, { text -> app.sourceFilters = app.sourceFilters.copy(find = text) }, Modifier.width(230.dp), placeholder = "Name, id or site", search = true)
+        SourceFilter.facets.forEach { facet -> FacetChip(app, facet, sources, reports) }
+        DropChip("Sort by ${f.sort.lowercase()}", active = false, width = 180.dp) { close ->
+            SourceFilter.sorts.forEach { s -> DropLine(s, f.sort == s) { app.sourceFilters = f.copy(sort = s); close() } }
+        }
+        if (f.picked.values.any { it.isNotEmpty() } || f.find.isNotBlank()) {
+            KitButton("Clear", InkIcons.Close) { app.sourceFilters = f.copy(find = "", picked = emptyMap()) }
+        }
+    }
+}
+
+@Composable
+private fun FacetChip(app: AppState, facet: Facet, sources: List<LocalSource>, reports: Map<String, SourceReport>) {
+    val f = app.sourceFilters
+    val picked = f.picked[facet.key].orEmpty()
+    val counts = remember(facet, sources, reports, f) {
+        SourceFilter.counts(facet, sources, reports, f.find, f.picked).filter { (value, _) ->
+            value in picked || sources.count { s -> value in facet.valuesOf(s, reports[s.entry.id]) } < sources.size
+        }
+    }
+    if (counts.size < 2 && picked.isEmpty()) return
+    DropChip(if (picked.isEmpty()) facet.title else picked.joinToString(), active = picked.isNotEmpty()) {
+        counts.forEach { (value, count) ->
+            DropLine(value, value in picked, count, many = true) {
+                val next = if (value in picked) picked - value else picked + value
+                app.sourceFilters = f.copy(picked = f.picked + (facet.key to next))
             }
         }
     }
-}
-
-@Composable
-private fun Filters(app: AppState, repo: Opened, sources: List<LocalSource>, reports: Map<String, SourceReport>) {
-    val f = app.sourceFilters
-    Column(Modifier.width(240.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp)) {
-        val index = repo.repo?.index
-        Body(repo.title)
-        index?.repositoryDescription?.let { Body(it, color = Ink.Text3, maxLines = 2) }
-        Mono("${sources.size} sources in ${repo.path.name}", Modifier.padding(top = 4.dp), color = Ink.Text3, maxLines = 1)
-        if (f.picked.values.any { it.isNotEmpty() } || f.find.isNotBlank()) {
-            KitButton("Clear filters", Icons.Outlined.FilterAltOff, Modifier.padding(top = 8.dp)) { app.sourceFilters = f.copy(find = "", picked = emptyMap()) }
-        }
-        SourceFilter.facets.forEach { facet -> Group(app, facet, sources, reports) }
-    }
-}
-
-@Composable
-private fun Group(app: AppState, facet: Facet, sources: List<LocalSource>, reports: Map<String, SourceReport>) {
-    val f = app.sourceFilters
-    val picked = f.picked[facet.key].orEmpty()
-    val everyone = sources.size
-    val counts = SourceFilter.counts(facet, sources, reports, f.find, f.picked).filter { (value, _) ->
-        value in picked || sources.count { s -> value in facet.valuesOf(s, reports[s.entry.id]) } < everyone
-    }
-    if (counts.size < 2 && picked.isEmpty()) return
-    var more by remember(facet.key) { mutableStateOf(false) }
-    Label(facet.title, Modifier.padding(top = 14.dp))
-    val list = if (more || counts.size <= 8) counts else counts.take(6) + counts.drop(6).filter { it.first in picked }
-    list.forEach { (value, count) ->
-        val on = value in picked
-        Row(
-            Modifier.fillMaxWidth().clip(Corner).clickable {
-                val next = if (on) picked - value else picked + value
-                app.sourceFilters = f.copy(picked = f.picked + (facet.key to next))
-            }.padding(horizontal = 4.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(if (on) Icons.Outlined.CheckBox else Icons.Outlined.CheckBoxOutlineBlank, null, Modifier.size(15.dp), tint = if (on) Ink.Accent else Ink.Text3)
-            Text(value, Modifier.weight(1f), style = Ink.small.copy(color = if (count == 0 && !on) Ink.Text3 else Ink.Text1), maxLines = 1)
-            Mono(count.toString(), color = Ink.Text3)
-        }
-    }
-    if (counts.size > 8) Choice(if (more) "Show fewer" else "Show all ${counts.size}", false) { more = !more }
 }
 
 // Where the repository came from, with a button that brings it up to date and keeps local edits.
@@ -194,18 +219,17 @@ private fun OriginLine(app: AppState, repo: Opened) {
     }
     val (origin, status) = info ?: return
     val git = status.startsWith("git")
+    HLine()
     Row(
-        Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(Corner).background(Ink.Neutral).padding(8.dp),
+        Modifier.fillMaxWidth().padding(start = 26.dp, end = 22.dp, top = 8.dp, bottom = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(Icons.Outlined.Link, null, Modifier.size(15.dp), tint = Ink.Text2)
-        Column(Modifier.weight(1f)) {
-            Mono(origin, maxLines = 1)
-            Body(busy ?: status, color = Ink.Text3, maxLines = 1)
-        }
-        if (git) KitButton("Changes", Icons.Outlined.Commit) { app.screen = Screen.Changes }
-        KitButton(if (git) "Pull" else "Update", Icons.Outlined.Refresh, enabled = busy == null) {
+        Icon(if (git) InkIcons.Commit else InkIcons.Link, null, Modifier.size(15.dp), tint = Ink.Text3)
+        Mono(origin.removePrefix("https://"), color = Ink.Text2, maxLines = 1)
+        Text(busy ?: status.removePrefix("git, "), Modifier.weight(1f), style = Ink.small.copy(color = Ink.Text3), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (git) KitButton("Changes") { app.screen = Screen.Changes }
+        KitButton(if (git) "Pull" else "Update", InkIcons.CloudDown, enabled = busy == null) {
             scope.launch {
                 busy = "Starting"
                 val result = app.updateRepo { busy = it }

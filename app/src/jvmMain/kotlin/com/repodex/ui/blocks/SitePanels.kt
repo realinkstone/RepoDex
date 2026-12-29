@@ -1,5 +1,6 @@
 package com.repodex.ui.blocks
 
+import com.repodex.ui.InkIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,10 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.TravelExplore
-import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,7 +62,7 @@ fun StartPanel(state: BlocksState) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Outlined.Widgets, null, Modifier.size(22.dp), tint = Ink.Accent)
+                Icon(InkIcons.Blocks, null, Modifier.size(22.dp), tint = Ink.Accent)
                 Text("Make ${state.source.entry.name} with blocks", style = Ink.body.copy(fontWeight = FontWeight.Medium))
             }
             Body("Each method becomes a chain of blocks: fetch a page, make a list, read fields. Every block shows what it gives right away. Click parts of the site to get blocks for them. Saving writes a plain index.js that runs in every app, so nothing of RepoDex is needed later.", color = Ink.Text2)
@@ -73,7 +70,7 @@ fun StartPanel(state: BlocksState) {
             Label("site")
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field(base, { base = it }, Modifier.weight(1f), placeholder = "https://site.com", mono = true)
-                KitButton("Tell me the template", Icons.Outlined.TravelExplore, enabled = base.startsWith("http")) {
+                KitButton("Tell me the template", InkIcons.Target, enabled = base.startsWith("http")) {
                     scope.launch {
                         note = "Looking at $base"
                         val transport = Engine.transport()
@@ -91,7 +88,7 @@ fun StartPanel(state: BlocksState) {
                 }
             }
             note?.let { Body(it, color = Ink.Text2) }
-            KitButton(if (busy) "Looking at the site…" else "Make it", Icons.Outlined.Widgets, primary = true, enabled = !busy && base.startsWith("http")) {
+            KitButton(if (busy) "Looking at the site…" else "Make it", InkIcons.Blocks, primary = true, enabled = !busy && base.startsWith("http")) {
                 scope.launch {
                     busy = true
                     val (blocks, _) = com.repodex.core.blocks.NewFromSite.blocks(base.trimEnd('/'), picked.takeIf { chosen })
@@ -134,7 +131,7 @@ fun SitePanel(state: BlocksState) {
                     Field(f.id, { put(f.copy(id = it)) }, Modifier.width(120.dp), placeholder = "id", mono = true)
                     Field(f.name, { put(f.copy(name = it)) }, Modifier.width(160.dp), placeholder = "name")
                     Field(f.path, { put(f.copy(path = it)) }, Modifier.weight(1f), placeholder = "path, the id when empty", mono = true)
-                    Icon(Icons.Outlined.Close, "Remove", Modifier.size(16.dp).clickable { state.editSource { s -> s.copy(feeds = s.feeds.filterIndexed { at, _ -> at != i }) } }, tint = Ink.Text3)
+                    Icon(InkIcons.Close, "Remove", Modifier.size(16.dp).clickable { state.editSource { s -> s.copy(feeds = s.feeds.filterIndexed { at, _ -> at != i }) } }, tint = Ink.Text3)
                 }
             }
             Row(Modifier.padding(top = 6.dp)) {

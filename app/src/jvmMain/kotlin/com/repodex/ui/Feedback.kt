@@ -26,10 +26,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,7 +42,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -77,8 +72,8 @@ fun Tip(text: String, below: Boolean = false, content: @Composable () -> Unit) {
         tooltip = {
             Text(
                 text,
-                Modifier.shadow(6.dp, Corner).clip(Corner).background(Ink.Neutral).border(1.dp, Ink.Line2, Corner).padding(horizontal = 8.dp, vertical = 4.dp),
-                style = Ink.small.copy(color = Ink.Text1),
+                Modifier.shadow(8.dp, Corner).clip(Corner).background(Ink.Text1).padding(horizontal = 10.dp, vertical = 5.dp),
+                style = Ink.small.copy(color = Ink.Surface),
             )
         },
         delayMillis = 350,
@@ -107,11 +102,11 @@ fun IconAction(icon: ImageVector, label: String, tint: Color = Ink.Text2, enable
 fun EmptyState(icon: ImageVector, title: String, hint: String, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
     Box(modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         Column(Modifier.widthIn(max = 440.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(Modifier.size(44.dp).clip(Corner).background(Ink.Accent.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
-                Icon(icon, null, Modifier.size(22.dp), tint = Ink.Accent)
+            Box(Modifier.size(52.dp).clip(CardShape).background(Ink.Picked).border(1.dp, Ink.Accent.copy(alpha = 0.35f), CardShape), contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(24.dp), tint = Ink.Accent)
             }
-            Text(title, Modifier.padding(top = 6.dp), style = Ink.body.copy(fontWeight = FontWeight.Medium))
-            Text(hint, style = Ink.small.copy(color = Ink.Text3, textAlign = TextAlign.Center))
+            Heading(title, Modifier.padding(top = 10.dp), size = 26)
+            Text(hint, style = Ink.body.copy(color = Ink.Text2, textAlign = TextAlign.Center))
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
         }
     }
@@ -137,14 +132,14 @@ fun BoxScope.Toast(app: AppState) {
         exit = fadeOut(tween(160)) + slideOutVertically(tween(160)) { it / 2 },
     ) {
         Row(
-            Modifier.widthIn(max = 460.dp).shadow(12.dp, Corner).clip(Corner).background(Ink.Raised)
-                .border(1.dp, if (bad) Ink.Bad.copy(alpha = 0.5f) else Ink.Line2, Corner).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            Modifier.widthIn(max = 460.dp).shadow(16.dp, CardShape).clip(CardShape).background(Ink.Raised)
+                .border(1.dp, if (bad) Ink.Bad.copy(alpha = 0.5f) else Ink.Line2, CardShape).padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(if (bad) Icons.Outlined.ErrorOutline else Icons.Outlined.Info, null, Modifier.size(16.dp), tint = if (bad) Ink.Bad else Ink.Accent)
+            Icon(if (bad) InkIcons.Alert else InkIcons.Info, null, Modifier.size(16.dp), tint = if (bad) Ink.Bad else Ink.Accent)
             Text(shown, Modifier.weight(1f, fill = false).padding(vertical = 6.dp), style = Ink.body, maxLines = 4)
-            IconAction(Icons.Outlined.Close, "Close", Ink.Text3) { app.notice = null }
+            IconAction(InkIcons.Close, "Close", Ink.Text3) { app.notice = null }
         }
     }
 }

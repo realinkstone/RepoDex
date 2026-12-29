@@ -1,5 +1,7 @@
 package com.repodex.ui.screens
 
+import com.repodex.ui.VLine
+import com.repodex.ui.InkIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,13 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CloudDownload
-import androidx.compose.material.icons.outlined.CloudUpload
-import androidx.compose.material.icons.outlined.Commit
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -101,26 +96,26 @@ fun ChangesScreen(app: AppState) {
     val v = view
     val sync = v?.aheadBehind?.let { (ahead, behind) -> ", $ahead to push, $behind to pull" }.orEmpty()
     Column(Modifier.fillMaxSize()) {
-        ScreenBar(Icons.Outlined.Commit, "Changes", if (v != null) "branch ${v.branch}$sync" else opened?.title ?: "open a repository first") {
+        ScreenBar("Changes", if (v != null) "branch ${v.branch}$sync" else opened?.title ?: "open a repository first") {
             output?.let { Body(it, Modifier.weight(1f, fill = false), color = Ink.Text2, maxLines = 1) }
             if (isRepo) {
-                KitButton("Fetch", Icons.Outlined.Refresh, enabled = !busy) { act("Fetch", Git::fetch) }
-                KitButton("Pull", Icons.Outlined.CloudDownload, enabled = !busy) { act("Pull", Git::pull) }
-                KitButton("Push", Icons.Outlined.CloudUpload, enabled = !busy && v?.remote != null) { act("Push", Git::push) }
+                KitButton("Fetch", InkIcons.Refresh, enabled = !busy) { act("Fetch", Git::fetch) }
+                KitButton("Pull", InkIcons.CloudDown, enabled = !busy) { act("Pull", Git::pull) }
+                KitButton("Push", InkIcons.CloudUp, enabled = !busy && v?.remote != null) { act("Push", Git::push) }
             }
         }
         when {
-            folder == null -> com.repodex.ui.EmptyState(Icons.Outlined.Commit, "No repository open", "Open a repository folder to see what changed, commit it and push.")
-            !Git.installed -> Body("Git is not installed on this computer. Install it from git-scm.com to commit, pull and push here.", Modifier.padding(16.dp), color = Ink.Text3)
-            !isRepo -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            folder == null -> com.repodex.ui.EmptyState(InkIcons.Commit, "No repository open", "Open a repository folder to see what changed, commit it and push.")
+            !Git.installed -> Body("Git is not installed on this computer. Install it from git-scm.com to commit, pull and push here.", Modifier.padding(horizontal = 26.dp, vertical = 8.dp), color = Ink.Text3)
+            !isRepo -> Column(Modifier.padding(horizontal = 26.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Body("This folder has no git history yet.", color = Ink.Text2)
-                KitButton("Start git here", Icons.Outlined.Commit, primary = true, enabled = !busy) {
+                KitButton("Start git here", InkIcons.Commit, primary = true, enabled = !busy) {
                     act("Start git") { f -> Git.run(f, "init").takeIf { !it.ok } ?: Git.commitAll(f, "First version") }
                 }
             }
-            v == null -> Body("Reading git...", Modifier.padding(16.dp), color = Ink.Text3)
+            v == null -> Body("Reading git...", Modifier.padding(horizontal = 26.dp, vertical = 8.dp), color = Ink.Text3)
             else -> Row(Modifier.fillMaxSize()) {
-                Column(Modifier.width(340.dp).fillMaxHeight().padding(12.dp)) {
+                Column(Modifier.width(360.dp).fillMaxHeight().padding(start = 26.dp, end = 16.dp, bottom = 14.dp)) {
                     Label("${v.changes.size} changed files")
                     LazyColumn(Modifier.weight(1f)) {
                         items(v.changes, key = { it.path }) { change ->
@@ -138,7 +133,7 @@ fun ChangesScreen(app: AppState) {
                         if (v.changes.isEmpty()) item { Body("Nothing changed since the last commit.", color = Ink.Text3) }
                     }
                     Field(message, { message = it }, Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(top = 8.dp), placeholder = "What changed, such as Fix: MangaDex covers", singleLine = false)
-                    KitButton("Commit all", Icons.Outlined.Commit, Modifier.padding(top = 6.dp), primary = true, enabled = !busy && message.isNotBlank() && v.changes.isNotEmpty()) {
+                    KitButton("Commit all", InkIcons.Commit, Modifier.padding(top = 6.dp), primary = true, enabled = !busy && message.isNotBlank() && v.changes.isNotEmpty()) {
                         val text = message
                         act("Commit") { f -> Git.commitAll(f, text).also { if (it.ok) message = "" } }
                     }
@@ -146,14 +141,14 @@ fun ChangesScreen(app: AppState) {
                     if (v.log.isEmpty()) Body("No commits yet. The first one starts the history.", color = Ink.Text3)
                     v.log.take(8).forEach { Mono(it, color = Ink.Text2, maxLines = 1) }
                 }
-                Box(Modifier.width(1.dp).fillMaxHeight().background(Ink.Line))
-                Column(Modifier.weight(1f).fillMaxHeight().padding(12.dp)) {
+                VLine()
+                Column(Modifier.weight(1f).fillMaxHeight().padding(start = 18.dp, end = 22.dp, bottom = 14.dp)) {
                     val change = picked
                     if (change != null) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Mono(change.path, Modifier.weight(1f), maxLines = 1)
                             val file = File(folder, change.path)
-                            if (file.isFile) KitButton("Edit", Icons.Outlined.Edit) { app.edit(file) }
+                            if (file.isFile) KitButton("Edit", InkIcons.Brush) { app.edit(file) }
                             Discard(busy) { act("Discard") { f -> Git.discard(f, change) } }
                         }
                         HLine(Modifier.padding(vertical = 8.dp))
@@ -171,9 +166,9 @@ fun ChangesScreen(app: AppState) {
 private fun Discard(busy: Boolean, discard: () -> Unit) {
     var sure by remember { mutableStateOf(false) }
     if (sure) {
-        KitButton("Throw away my edits", Icons.AutoMirrored.Outlined.Undo, primary = true, enabled = !busy) { sure = false; discard() }
+        KitButton("Throw away my edits", InkIcons.Undo, primary = true, enabled = !busy) { sure = false; discard() }
         KitButton("Keep") { sure = false }
     } else {
-        KitButton("Discard", Icons.AutoMirrored.Outlined.Undo, enabled = !busy) { sure = true }
+        KitButton("Discard", InkIcons.Undo, enabled = !busy) { sure = true }
     }
 }

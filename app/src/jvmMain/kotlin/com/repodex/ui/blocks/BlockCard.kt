@@ -1,5 +1,6 @@
 package com.repodex.ui.blocks
 
+import com.repodex.ui.InkIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,17 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ArrowDownward
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.DataObject
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.FilterAlt
-import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -56,12 +46,12 @@ import com.repodex.ui.Ink
 import com.repodex.ui.Label
 
 private fun icon(block: Block): ImageVector = when (block) {
-    is Fetch -> Icons.Outlined.Language
-    is MakeList -> Icons.AutoMirrored.Outlined.ViewList
-    is MakeObject -> Icons.Outlined.DataObject
-    is MakeValues -> Icons.AutoMirrored.Outlined.FormatListBulleted
-    is Keep -> Icons.Outlined.FilterAlt
-    is Script -> Icons.Outlined.Code
+    is Fetch -> InkIcons.Globe
+    is MakeList -> InkIcons.Rows
+    is MakeObject -> InkIcons.Braces
+    is MakeValues -> InkIcons.Bullets
+    is Keep -> InkIcons.Filter
+    is Script -> InkIcons.Code
 }
 
 // One block: what it is, its settings, and under it what it gave on the last run.
@@ -97,14 +87,14 @@ fun BlockCard(
             if (input != Kind.Nothing && block !is Fetch) Label("gets ${input.title}")
             Box(Modifier.weight(1f))
             if (target) {
-                Text("clicks go here", Modifier.clip(Corner).background(Ink.Accent).padding(horizontal = 7.dp, vertical = 2.dp), style = Ink.label.copy(color = Ink.Bg))
+                Text("clicks go here", Modifier.clip(Corner).background(Ink.Accent).padding(horizontal = 7.dp, vertical = 2.dp), style = Ink.label.copy(color = Ink.OnAccent))
             } else if (canTarget) {
                 Text("click to put picks here", style = Ink.label.copy(color = Ink.Text3))
             }
             Choice(if (block.on) "on" else "off", block.on) { change(block.turned(!block.on)) }
-            Tool(Icons.Outlined.ArrowUpward, "Move up") { move(-1) }
-            Tool(Icons.Outlined.ArrowDownward, "Move down") { move(1) }
-            Tool(Icons.Outlined.Delete, "Remove") { change(null) }
+            Tool(InkIcons.ArrowUp, "Move up") { move(-1) }
+            Tool(InkIcons.ArrowDown, "Move down") { move(1) }
+            Tool(InkIcons.Trash, "Remove") { change(null) }
         }
         Column(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 9.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             when (block) {
@@ -170,7 +160,7 @@ fun AddBlock(page: Boolean, add: (Block) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Row(Modifier.clip(Corner).clickable { open = true }.padding(horizontal = 10.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Add, null, Modifier.size(13.dp), tint = Ink.Text3)
+            Icon(InkIcons.Plus, null, Modifier.size(13.dp), tint = Ink.Text3)
             Body("block", color = Ink.Text3)
         }
         DropdownMenu(open, { open = false }) {

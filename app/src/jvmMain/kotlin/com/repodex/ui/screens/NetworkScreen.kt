@@ -1,5 +1,7 @@
 package com.repodex.ui.screens
 
+import com.repodex.ui.VLine
+import com.repodex.ui.InkIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,12 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.Hub
-import androidx.compose.material.icons.outlined.Replay
-import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -66,17 +62,17 @@ fun NetworkScreen(app: AppState) {
             (find.isBlank() || find.lowercase() in "${e.request.method} ${e.request.url} ${e.status ?: ""} ${e.note.orEmpty()}".lowercase())
     }
     Column(Modifier.fillMaxSize()) {
-        ScreenBar(Icons.Outlined.Hub, "Network", "${all.size} requests from the Playground and console") {
-            Field(find, { find = it }, Modifier.width(240.dp), placeholder = "Filter by address, status or note")
+        ScreenBar("Network", "${all.size} requests from the Playground and console") {
+            Field(find, { find = it }, Modifier.width(240.dp), placeholder = "Address, status or note", search = true)
             Choice("This source only", onlyThis) { onlyThis = !onlyThis }
-            KitButton("Clear", Icons.Outlined.DeleteSweep) { app.network.clear(); picked = null }
+            KitButton("Clear", InkIcons.Sweep) { app.network.clear(); picked = null }
         }
         Row(Modifier.fillMaxSize()) {
             val list = rememberLazyListState()
             LazyColumn(Modifier.weight(1.1f).fillMaxHeight(), state = list) {
                 items(shown, key = { it.id }) { e ->
                     Row(
-                        Modifier.fillMaxWidth().background(if (picked == e.id) Ink.Raised else Ink.Surface).clickable { picked = e.id }.padding(horizontal = 10.dp, vertical = 6.dp),
+                        Modifier.fillMaxWidth().background(if (picked == e.id) Ink.Raised else Ink.Surface).clickable { picked = e.id }.padding(start = 26.dp, end = 14.dp, top = 7.dp, bottom = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -89,7 +85,7 @@ fun NetworkScreen(app: AppState) {
                 if (shown.isEmpty()) {
                     item {
                         com.repodex.ui.EmptyState(
-                            androidx.compose.material.icons.Icons.Outlined.Hub,
+                            InkIcons.Network,
                             if (all.isEmpty()) "No requests yet" else "No request matches",
                             if (all.isEmpty()) "Every request a source makes from the Playground or the console shows here, with headers, body and time." else "Try other words in the filter, or turn off This source only.",
                             Modifier.padding(top = 80.dp),
@@ -97,9 +93,9 @@ fun NetworkScreen(app: AppState) {
                     }
                 }
             }
-            Box(Modifier.width(1.dp).fillMaxHeight().background(Ink.Line))
+            VLine()
             val exchange = all.firstOrNull { it.id == picked }
-            Box(Modifier.weight(1f).fillMaxHeight().padding(10.dp)) {
+            Box(Modifier.weight(1f).fillMaxHeight().padding(start = 18.dp, end = 22.dp, bottom = 14.dp)) {
                 if (exchange == null) {
                     if (all.isNotEmpty()) Body("Pick a request to see its headers and body.", color = Ink.Text3)
                 } else {
@@ -133,9 +129,9 @@ private fun Detail(app: AppState, e: Exchange) {
     val lines = remember(body) { body.lines() }
     Column {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            KitButton("Copy as curl", Icons.Outlined.ContentCopy) { Files.copy(curl(e)) }
-            KitButton("Copy body", Icons.Outlined.ContentCopy) { Files.copy(e.responseBody.orEmpty()) }
-            KitButton("Replay", Icons.Outlined.Replay) {
+            KitButton("Copy as curl", InkIcons.Copy) { Files.copy(curl(e)) }
+            KitButton("Copy body", InkIcons.Copy) { Files.copy(e.responseBody.orEmpty()) }
+            KitButton("Replay", InkIcons.Replay) {
                 app.scope.launch {
                     replay = "sending"
                     replay = runCatching {
@@ -147,7 +143,7 @@ private fun Detail(app: AppState, e: Exchange) {
                     }.getOrElse { "failed: ${it.message}" }
                 }
             }
-            KitButton("Selector tester", Icons.Outlined.TravelExplore) {
+            KitButton("Selector tester", InkIcons.Target) {
                 app.selectorUrl = e.request.url
                 app.selectorHtml = e.responseBody
                 app.screen = Screen.Selector

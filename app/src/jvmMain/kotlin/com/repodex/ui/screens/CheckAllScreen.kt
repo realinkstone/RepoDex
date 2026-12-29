@@ -2,27 +2,22 @@ package com.repodex.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Replay
-import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -31,10 +26,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
-import com.repodex.engine.check.Outcome
+import androidx.compose.ui.window.Window
+import com.repodex.core.Alerts
 import com.repodex.core.Browser
 import com.repodex.core.Change
 import com.repodex.core.History
@@ -44,14 +42,21 @@ import com.repodex.core.RowStatus
 import com.repodex.core.RunRow
 import com.repodex.core.SourceFilter
 import com.repodex.core.took
+import com.repodex.engine.check.Outcome
 import com.repodex.ui.AppState
 import com.repodex.ui.Body
 import com.repodex.ui.Choice
-import com.repodex.ui.Corner
+import com.repodex.ui.DropChip
+import com.repodex.ui.DropLine
+import com.repodex.ui.EmptyState
 import com.repodex.ui.Field
+import com.repodex.ui.Figure
+import com.repodex.ui.Figures
 import com.repodex.ui.Files
 import com.repodex.ui.HLine
 import com.repodex.ui.Ink
+import com.repodex.ui.InkIcons
+import com.repodex.ui.InkProgress
 import com.repodex.ui.KitButton
 import com.repodex.ui.Label
 import com.repodex.ui.Mono
@@ -59,8 +64,12 @@ import com.repodex.ui.Panel
 import com.repodex.ui.Pill
 import com.repodex.ui.Screen
 import com.repodex.ui.ScreenBar
-import com.repodex.ui.Stat
+import com.repodex.ui.Stamp
 import com.repodex.ui.Tone
+import com.repodex.ui.rememberHover
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 
 private val filters = listOf("All", "Bot checks", "Broken", "Newly broken", "Fixed", "Flaky", "Warnings", "Working")
 
@@ -76,63 +85,77 @@ fun CheckAllScreen(app: AppState) {
     var showRuns by remember { mutableStateOf(false) }
     val repo = opened?.takeIf { it.isRepo }
     Column(Modifier.fillMaxSize()) {
-        ScreenBar(Icons.Outlined.TaskAlt, "Check all sources", repo?.let { "${it.title}, ${it.sources.size} sources" } ?: "open a repository first") {
-            listOf(4, 8, 16).forEach { n -> Choice("$n at once", prefs.parallel == n) { PrefsStore.update { it.copy(parallel = n) } } }
-            Choice(if (prefs.fullCheckAll) "Full" else "Quick", true) { PrefsStore.update { it.copy(fullCheckAll = !it.fullCheckAll) } }
-            KitButton("Runs", Icons.Outlined.History) { showRuns = !showRuns }
+        ScreenBar("Check all", repo?.let { "${it.title}, ${it.sources.size} sources" } ?: "open a repository first") {
+            DropChip("${prefs.parallel} at once", active = false, width = 170.dp) { close ->
+                listOf(2, 4, 8, 16, 24).forEach { n -> DropLine("$n at once", prefs.parallel == n) { PrefsStore.update { it.copy(parallel = n) }; close() } }
+            }
+            DropChip(if (prefs.fullCheckAll) "Full check" else "Quick check", active = false, width = 230.dp) { close ->
+                DropLine("Full, every method", prefs.fullCheckAll) { PrefsStore.update { it.copy(fullCheckAll = true) }; close() }
+                DropLine("Quick, search only", !prefs.fullCheckAll) { PrefsStore.update { it.copy(fullCheckAll = false) }; close() }
+            }
+            KitButton("Runs", InkIcons.History) { showRuns = !showRuns }
             if (run.running) {
-                KitButton("Stop", Icons.Outlined.Stop) { app.checks.stop() }
+                KitButton("Stop", InkIcons.Stop) { app.checks.stop() }
             } else {
-                KitButton("Check all", Icons.Outlined.PlayArrow, primary = true, enabled = repo != null) {
+                KitButton("Check all", InkIcons.Play, primary = true, enabled = repo != null) {
                     repo?.let { app.checks.start(it.path.absolutePath, it.sources) }
                 }
             }
         }
         if (showRuns && repo != null) Runs(app, repo.path.absolutePath) { showRuns = false }
-        Column(Modifier.fillMaxSize().padding(12.dp)) {
+        Column(Modifier.fillMaxSize().padding(start = 26.dp, end = 22.dp, bottom = 14.dp)) {
             val rows = run.rows
             val done = rows.filter { it.status == RowStatus.Done }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Stat("Passed", done.count { it.report?.outcome != Outcome.Fail }.toString(), Modifier.weight(1f))
-                Stat("Newly broken", rows.count { it.change == Change.NewlyBroken }.toString(), Modifier.weight(1f), Ink.Bad)
-                Stat("Broken", rows.count { it.report?.outcome == Outcome.Fail }.toString(), Modifier.weight(1f), Ink.Bad)
-                Stat("Fixed", rows.count { it.change == Change.Fixed }.toString(), Modifier.weight(1f), Ink.Ok)
-                Stat(if (run.running) "Running, ${prefs.parallel} at once" else "Time", if (run.running) rows.count { it.status == RowStatus.Running }.toString() else time(run), Modifier.weight(1f))
-                Stat("Waiting", rows.count { it.status == RowStatus.Waiting }.toString(), Modifier.weight(1f))
-            }
-            if (rows.isNotEmpty()) {
-                Box(Modifier.fillMaxWidth().padding(vertical = 10.dp).height(4.dp).clip(Corner).background(Ink.Neutral)) {
-                    Box(Modifier.fillMaxWidth(done.size.toFloat() / rows.size).height(4.dp).clip(Corner).background(Ink.Accent))
+            if (rows.isEmpty()) {
+                EmptyState(InkIcons.Seal, "No run yet", if (repo == null) "Open a repository on Start, then check every source in it at once." else "Every source runs in an engine of its own. The run is saved as it goes.") {
+                    if (repo == null) KitButton("Go to Start", primary = true) { app.screen = Screen.Start }
                 }
+                return@Column
             }
-            Row(Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                filters.forEach { f -> Choice(f, filter == f) { filter = f } }
-                Box(Modifier.weight(1f))
-                Field(find, { find = it }, Modifier.width(220.dp), placeholder = "Find a source")
+            fun figure(label: String, count: Int, color: Color?, name: String) =
+                Figure(label, "$count", if (count == 0) Ink.Text3 else color) { filter = if (filter == name) "All" else name }
+            Figures(
+                listOf(
+                    figure("Working", done.count { it.report?.outcome != Outcome.Fail }, null, "Working"),
+                    figure("Newly broken", rows.count { it.change == Change.NewlyBroken }, Ink.Bad, "Newly broken"),
+                    figure("Broken", rows.count { it.report?.outcome == Outcome.Fail }, Ink.Bad, "Broken"),
+                    figure("Fixed", rows.count { it.change == Change.Fixed }, Ink.Ok, "Fixed"),
+                    Figure("Waiting", rows.count { it.status == RowStatus.Waiting }.toString(), Ink.Text3.takeIf { !run.running }),
+                    if (run.running) Figure("Running now", rows.count { it.status == RowStatus.Running }.toString(), Ink.Accent) else Figure("Took", time(run)),
+                ),
+            )
+            if (run.running) InkProgress(done.size.toFloat() / rows.size, Modifier.padding(top = 12.dp))
+            Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    filters.forEach { f -> Choice(f, filter == f) { filter = f } }
+                }
+                val placeNames = remember(repo) { repo?.sources.orEmpty().map { SourceFilter.categoryOf(it) }.distinct().sorted() }
+                if (placeNames.size > 1) {
+                    DropChip(place ?: "Every category", active = place != null, width = 200.dp) { close ->
+                        DropLine("Every category", place == null) { place = null; close() }
+                        placeNames.forEach { p -> DropLine(p, place == p) { place = p; close() } }
+                    }
+                }
+                Field(find, { find = it }, Modifier.width(200.dp), placeholder = "Find a source", search = true)
             }
             val places = remember(repo) { repo?.sources.orEmpty().associate { it.entry.id to SourceFilter.categoryOf(it) } }
-            val placeNames = places.values.distinct().sorted()
-            if (placeNames.size > 1) {
-                Row(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Choice("Every category", place == null) { place = null }
-                    placeNames.forEach { p -> Choice(p, place == p) { place = if (place == p) null else p } }
-                }
-            }
             val shown = rows.filter { matches(it, filter) && (place == null || places[it.entry.id] == place) && (find.isBlank() || find.lowercase() in "${it.entry.id} ${it.entry.name}".lowercase()) }
                 .sortedWith(compareBy({ order(it) }, { it.entry.id }))
-            Row(Modifier.padding(vertical = 4.dp)) {
-                Label("Source", Modifier.width(220.dp))
-                Label("Status", Modifier.width(130.dp))
-                Label("First problem", Modifier.weight(1f))
-                Label("Time", Modifier.width(60.dp))
-            }
-            LazyColumn(Modifier.weight(1f)) {
-                items(shown, key = { it.entry.id }) { row ->
-                    HLine()
-                    RowLine(app, row) { open = if (open == row.entry.id) null else row.entry.id }
-                    if (open == row.entry.id) Steps(app, row)
+            Panel(Modifier.weight(1f).fillMaxWidth(), padding = 0.dp) {
+                Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 11.dp, bottom = 4.dp)) {
+                    Label("Source", Modifier.width(230.dp))
+                    Label("Result", Modifier.width(130.dp))
+                    Label("First problem", Modifier.weight(1f))
+                    Label("Time")
                 }
-                if (rows.isEmpty()) item { Body(if (repo == null) "Open a repository on Start." else "No run yet. Press Check all to check every source at once.", Modifier.padding(top = 12.dp), color = Ink.Text3) }
+                LazyColumn(Modifier.weight(1f)) {
+                    items(shown, key = { it.entry.id }) { row ->
+                        HLine()
+                        RowLine(app, row, open == row.entry.id) { open = if (open == row.entry.id) null else row.entry.id }
+                        if (open == row.entry.id) Steps(app, row)
+                    }
+                    if (shown.isEmpty()) item { HLine(); Body("Nothing here with this filter.", Modifier.padding(16.dp), color = Ink.Text3) }
+                }
             }
             Footer(app, run, rows)
         }
@@ -140,13 +163,18 @@ fun CheckAllScreen(app: AppState) {
 }
 
 @Composable
-private fun RowLine(app: AppState, row: RunRow, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.width(220.dp)) {
-            Body(row.entry.name, maxLines = 1)
+private fun RowLine(app: AppState, row: RunRow, open: Boolean, onClick: () -> Unit) {
+    val hover = rememberHover()
+    Row(
+        Modifier.fillMaxWidth().background(if (open) Ink.Picked else hover.fill(Color.Transparent, Ink.Neutral)).hoverable(hover.source).clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.width(230.dp).padding(end = 12.dp)) {
+            Text(row.entry.name, style = Ink.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Mono(row.entry.id, color = Ink.Text3, maxLines = 1)
         }
-        Box(Modifier.width(130.dp)) { StatusPill(row) }
+        Box(Modifier.width(130.dp)) { StatusStamp(row) }
         val report = row.report
         Body(
             when {
@@ -159,10 +187,15 @@ private fun RowLine(app: AppState, row: RunRow, onClick: () -> Unit) {
             maxLines = 1,
         )
         if (row.status == RowStatus.Done && report?.needsPass == true) {
-            val open = row.entry.id in app.passing
-            KitButton(if (open) "Window open" else "Pass check", Icons.Outlined.VerifiedUser, Modifier.padding(horizontal = 8.dp), primary = true, enabled = !open) { passCheck(app, row) }
+            val waiting = row.entry.id in app.passing
+            KitButton(if (waiting) "Window open" else "Pass check", InkIcons.Shield, Modifier.padding(horizontal = 8.dp), primary = true, enabled = !waiting) { passCheck(app, row) }
         }
-        Mono(report?.let { if (it.millis < 60_000) "%.1fs".format(it.millis / 1000.0) else took(it.millis) } ?: "", Modifier.width(60.dp), color = Ink.Text2)
+        Text(
+            report?.let { if (it.millis < 60_000) "%.1fs".format(it.millis / 1000.0) else took(it.millis) } ?: "",
+            Modifier.width(66.dp),
+            style = Ink.code.copy(color = Ink.Text3, textAlign = TextAlign.End),
+            maxLines = 1,
+        )
     }
 }
 
@@ -188,18 +221,18 @@ private fun passCheck(app: AppState, row: RunRow) {
 }
 
 @Composable
-private fun StatusPill(row: RunRow) {
+private fun StatusStamp(row: RunRow) {
     when {
-        row.status == RowStatus.Waiting -> Pill("waiting", Tone.Off)
-        row.status == RowStatus.Running -> Pill("running", Tone.Accent)
+        row.status == RowStatus.Waiting -> Stamp("waiting", Tone.Off)
+        row.status == RowStatus.Running -> Stamp("running", Tone.Accent)
         else -> when (row.change) {
-            Change.NewlyBroken -> Pill("newly broken", Tone.Bad)
-            Change.StillBroken -> Pill("still broken", Tone.Bad)
-            Change.New -> Pill("broken", Tone.Bad)
-            Change.Fixed -> Pill("fixed", Tone.Ok)
-            Change.Flaky -> Pill("flaky", Tone.Warn)
-            Change.Warn -> Pill("warning", Tone.Warn)
-            else -> Pill("working", Tone.Ok)
+            Change.NewlyBroken -> Stamp("newly broken", Tone.Bad)
+            Change.StillBroken -> Stamp("still broken", Tone.Bad)
+            Change.New -> Stamp("broken", Tone.Bad)
+            Change.Fixed -> Stamp("fixed", Tone.Ok)
+            Change.Flaky -> Stamp("flaky", Tone.Warn)
+            Change.Warn -> Stamp("warning", Tone.Warn)
+            else -> Stamp("working", Tone.Ok)
         }
     }
 }
@@ -207,10 +240,10 @@ private fun StatusPill(row: RunRow) {
 @Composable
 private fun Steps(app: AppState, row: RunRow) {
     val report = row.report ?: return
-    Column(Modifier.fillMaxWidth().padding(start = 12.dp, bottom = 10.dp)) {
+    Column(Modifier.fillMaxWidth().background(Ink.Bg).padding(horizontal = 16.dp, vertical = 10.dp)) {
         report.steps.forEach { step ->
             Row(Modifier.padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Pill(step.outcome.name.lowercase(), when (step.outcome) {
+                Stamp(step.outcome.name.lowercase(), when (step.outcome) {
                     Outcome.Fail -> Tone.Bad
                     Outcome.Warn -> Tone.Warn
                     Outcome.Pass -> Tone.Ok
@@ -238,9 +271,9 @@ private fun Footer(app: AppState, run: com.repodex.core.RunState, rows: List<Run
     val broke = rows.filter { it.change == Change.NewlyBroken }
     val failed = rows.filter { it.report?.outcome == Outcome.Fail }
     if (rows.isEmpty()) return
-    Panel(Modifier.fillMaxWidth().padding(top = 8.dp), border = if (broke.isNotEmpty()) Ink.Bad.copy(alpha = 0.45f) else Ink.Line) {
+    Panel(Modifier.fillMaxWidth().padding(top = 10.dp), border = if (broke.isNotEmpty()) Ink.Bad.copy(alpha = 0.45f) else Ink.Line) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Outlined.NotificationsActive, null, Modifier.width(16.dp), tint = if (broke.isNotEmpty()) Ink.Bad else Ink.Text3)
+            Icon(InkIcons.Bell, null, Modifier.width(16.dp), tint = if (broke.isNotEmpty()) Ink.Bad else Ink.Text3)
             Body(
                 when {
                     running -> "Checking. Each source runs in its own engine, so one stuck source cannot stop the rest. The run is saved as it goes."
@@ -251,16 +284,16 @@ private fun Footer(app: AppState, run: com.repodex.core.RunState, rows: List<Run
                 Modifier.weight(1f),
             )
             if (run.cutShort && left > 0) {
-                KitButton("Check the rest", Icons.Outlined.PlayArrow, primary = true) {
+                KitButton("Check the rest", InkIcons.Play, primary = true) {
                     app.opened.value?.takeIf { it.path.absolutePath == run.repo }?.let { app.checks.finishCutShort(it.sources) }
                 }
             }
-            KitButton("Retry failed", Icons.Outlined.Replay, enabled = !running && failed.isNotEmpty()) {
+            KitButton("Retry failed", InkIcons.Replay, enabled = !running && failed.isNotEmpty()) {
                 val opened = app.opened.value ?: return@KitButton
                 val ids = failed.map { it.entry.id }.toSet()
                 app.checks.start(opened.path.absolutePath, opened.sources.filter { it.entry.id in ids }, alerts = false, partial = true)
             }
-            KitButton("Export", Icons.Outlined.FileDownload, enabled = !running) {
+            KitButton("Export", InkIcons.Download, enabled = !running) {
                 Files.saveAs("Save the report", "source-check.md")?.writeText(Report.markdown(app.checks.run.value))
             }
         }
@@ -273,7 +306,7 @@ private fun Runs(app: AppState, repo: String, close: () -> Unit) {
     val run by app.checks.run.collectAsState()
     val done = run.rows.count { it.status == RowStatus.Done } / 25
     val runs = remember(repo, run.running, run.finishedAt, done) { History.list(repo).take(20) }
-    Panel(Modifier.fillMaxWidth().padding(12.dp)) {
+    Panel(Modifier.fillMaxWidth().padding(start = 26.dp, end = 22.dp, bottom = 12.dp)) {
         Label("Saved runs of this repository")
         if (runs.isEmpty()) Body("None yet", color = Ink.Text3)
         runs.forEach { r ->

@@ -1,5 +1,6 @@
 package com.repodex.ui.settings
 
+import com.repodex.ui.InkIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -7,12 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.FileUpload
-import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -58,25 +53,25 @@ fun DataSettings() {
     LaunchedEffect(resetAsked) { if (resetAsked) { delay(4000); resetAsked = false } }
     Setting("Repositories folder", "Where downloaded repositories and new sources go.", wide = true) {
         Mono(p.repoFolder.path, Modifier.weight(1f))
-        KitButton("Change", Icons.Outlined.FolderOpen) { Files.pickFolder("Where should repositories go?")?.let { f -> PrefsStore.update { it.copy(workspaceRoot = f.absolutePath) } } }
+        KitButton("Change", InkIcons.FolderOpen) { Files.pickFolder("Where should repositories go?")?.let { f -> PrefsStore.update { it.copy(workspaceRoot = f.absolutePath) } } }
         if (p.workspaceRoot.isNotBlank()) KitButton("Default", modifier = Modifier.padding(start = 6.dp)) { PrefsStore.update { it.copy(workspaceRoot = "") } }
     }
     Setting("RepoDex's own data", "Settings, runs, source data, backups of blocks and the browser profile.", wide = true) {
         Mono(AppPaths.root.path, Modifier.weight(1f))
     }
     FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        KitButton("Open repositories", Icons.Outlined.FolderOpen) { show(p.repoFolder) }
-        KitButton("Open data", Icons.Outlined.FolderOpen) { show(AppPaths.root) }
-        KitButton("Open block backups", Icons.Outlined.FolderOpen) { show(File(AppPaths.root, "backups")) }
+        KitButton("Open repositories", InkIcons.FolderOpen) { show(p.repoFolder) }
+        KitButton("Open data", InkIcons.FolderOpen) { show(AppPaths.root) }
+        KitButton("Open block backups", InkIcons.FolderOpen) { show(File(AppPaths.root, "backups")) }
     }
     Group("Settings file")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        KitButton("Save settings to a file", Icons.Outlined.FileDownload) {
+        KitButton("Save settings to a file", InkIcons.Download) {
             Files.saveAs("Save RepoDex settings", "repodex-settings.json")?.let { f ->
                 said = runCatching { AppPaths.prefs.copyTo(f, overwrite = true) }.fold({ "Saved to ${f.path}" }, { it.message })
             }
         }
-        KitButton("Load settings from a file", Icons.Outlined.FileUpload) {
+        KitButton("Load settings from a file", InkIcons.Upload) {
             Files.pickFile("Load RepoDex settings", "json")?.let { f ->
                 said = runCatching {
                     val loaded = Lenient.decodeFromString(Prefs.serializer(), f.readText())
@@ -84,7 +79,7 @@ fun DataSettings() {
                 }.fold({ "Loaded. Some changes need a restart." }, { "Not a RepoDex settings file: ${it.message}" })
             }
         }
-        KitButton(if (resetAsked) "Click again to reset" else "Reset all settings", Icons.Outlined.RestartAlt) {
+        KitButton(if (resetAsked) "Click again to reset" else "Reset all settings", InkIcons.Refresh) {
             if (!resetAsked) {
                 resetAsked = true
             } else {

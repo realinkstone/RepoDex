@@ -1,56 +1,73 @@
 package com.repodex
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.window.WindowDraggableArea
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.window.WindowDraggableArea
-import androidx.compose.ui.window.WindowPlacement
-import com.repodex.ui.window.ResizeHandles
-import com.repodex.ui.window.WindowBar
-import com.repodex.ui.window.drawnFrame
-import java.awt.Dimension
+import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Notification
-import androidx.compose.ui.window.Tray
-import androidx.compose.ui.window.Window
-import androidx.compose.ui.window.application
-import androidx.compose.ui.window.rememberTrayState
-import androidx.compose.ui.window.rememberWindowState
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Notification
+import androidx.compose.ui.window.Tray
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
+import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberTrayState
+import androidx.compose.ui.window.rememberWindowState
 import com.repodex.cli.Cli
 import com.repodex.core.Alerts
 import com.repodex.core.Engine
 import com.repodex.core.PrefsStore
 import com.repodex.ui.AppState
+import com.repodex.ui.Keys
 import com.repodex.ui.Mark
+import com.repodex.ui.Motion
+import com.repodex.ui.Palette
+import com.repodex.ui.RepoDexTheme
 import com.repodex.ui.Screen
 import com.repodex.ui.Shell
-import com.repodex.ui.RepoDexTheme
+import com.repodex.ui.editor.Item
+import com.repodex.ui.screenOfDigit
+import com.repodex.ui.window.ResizeHandles
+import com.repodex.ui.window.WindowBar
+import com.repodex.ui.window.drawnFrame
+import java.awt.Dimension
 import java.io.File
 import kotlin.system.exitProcess
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 // The number keys, so Ctrl and a number opens a screen.
 private val digits = listOf(Key.Zero, Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine)
 
+// Lets the app draw under the title bar of a Mac, so the top of the window is the paper or the ink of the theme.
+private fun paperTitleBar(window: ComposeWindow) {
+    if (!Keys.mac) return
+    window.rootPane.putClientProperty("apple.awt.fullWindowContent", true)
+    window.rootPane.putClientProperty("apple.awt.transparentTitleBar", true)
+    window.rootPane.putClientProperty("apple.awt.windowTitleVisible", false)
+}
+
 fun main(args: Array<String>) {
-    // A Mac draws the title bar itself, so it is asked for its dark one, with the app's name in the menu bar.
+    // The dialogs of a Mac follow the system, and the menu bar gets the app's name.
     if (System.getProperty("os.name").lowercase().contains("mac")) {
-        System.setProperty("apple.awt.application.appearance", "NSAppearanceNameDarkAqua")
+        System.setProperty("apple.awt.application.appearance", "system")
         System.setProperty("apple.awt.application.name", "RepoDex")
     }
     // The setup file starts the app with --setup, and Windows starts it with --uninstall to take it away. Mac and Linux install through their own packages.
@@ -74,6 +91,7 @@ fun main(args: Array<String>) {
         val icon = rememberVectorPainter(Mark.tile)
         LaunchedEffect(Unit) {
             Alerts.desktop = { title, text -> tray.sendNotification(Notification(title, text, Notification.Type.Warning)) }
+            launch(Dispatchers.IO) { Motion.read() }
             app.schedule.start(scope)
             com.repodex.setup.ClassArchive.makeLater()
             PrefsStore.now.lastRepo?.let(::File)?.takeIf { it.isDirectory }?.let { app.open(it, runCatching { Screen.valueOf(PrefsStore.now.startScreen) }.getOrDefault(Screen.Start)) }
@@ -120,6 +138,7 @@ fun main(args: Array<String>) {
                 }
             },
         ) {
+            remember(window) { paperTitleBar(window) }
             LaunchedEffect(window) { window.minimumSize = Dimension(900, 600) }
             val opened by app.opened.collectAsState()
             RepoDexTheme {

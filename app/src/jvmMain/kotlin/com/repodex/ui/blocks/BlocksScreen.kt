@@ -1,5 +1,6 @@
 package com.repodex.ui.blocks
 
+import com.repodex.ui.InkIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,13 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Save
-import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -59,7 +53,7 @@ fun BlocksScreen(app: AppState) {
     }
     if (source == null || making) {
         Column(Modifier.fillMaxSize()) {
-            ScreenBar(Icons.Outlined.Widgets, "Blocks", "new source")
+            ScreenBar("Blocks", "new source")
             NewSourcePanel(app, if (source != null) ({ making = false }) else null)
         }
         return
@@ -75,12 +69,12 @@ fun BlocksScreen(app: AppState) {
         }
     }
     Column(Modifier.fillMaxSize()) {
-        ScreenBar(Icons.Outlined.Widgets, "Blocks", source.entry.name) {
+        ScreenBar("Blocks", source.entry.name) {
             state.message?.let { Body(it, color = Ink.Text2, maxLines = 1) }
-            KitButton("New source", Icons.Outlined.AddCircleOutline) { making = true }
+            KitButton("New source", InkIcons.PlusCircle) { making = true }
             if (state.doc != null) {
                 if (state.handEdited) Pill("index.js was edited by hand", Tone.Warn)
-                KitButton(if (asking) "Click again to clear all blocks" else "Start over", Icons.Outlined.DeleteSweep) {
+                KitButton(if (asking) "Click again to clear all blocks" else "Start over", InkIcons.Sweep) {
                     if (asking) {
                         asking = false
                         site = false
@@ -89,8 +83,8 @@ fun BlocksScreen(app: AppState) {
                         asking = true
                     }
                 }
-                KitButton("Fetch again", Icons.Outlined.Refresh) { state.refetch() }
-                KitButton(if (state.dirty) "Save" else "Saved", Icons.Outlined.Save, primary = state.dirty, enabled = state.dirty || state.handEdited) { state.save() }
+                KitButton("Fetch again", InkIcons.Refresh) { state.refetch() }
+                KitButton(if (state.dirty) "Save" else "Saved", InkIcons.Save, primary = state.dirty, enabled = state.dirty || state.handEdited) { state.save() }
             }
         }
         if (state.doc == null) {
@@ -183,7 +177,7 @@ private fun SampleRow(app: AppState, state: BlocksState) {
                 Field(sample.chapter, { set(sample.copy(chapter = it)) }, Modifier.weight(1f), placeholder = "chapter id, the first chapter when empty", mono = true)
             }
         }
-        KitButton(if (state.running == m) "Running" else "Run", Icons.Outlined.PlayArrow, enabled = state.running == null) { app.scope.launch { state.run(m) } }
+        KitButton(if (state.running == m) "Running" else "Run", InkIcons.Play, enabled = state.running == null) { app.scope.launch { state.run(m) } }
     }
 }
 

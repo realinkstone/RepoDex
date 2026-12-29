@@ -4,12 +4,22 @@ import androidx.compose.ui.graphics.Color
 import com.repodex.ui.Ink
 
 // What a suggestion is, which decides its mark in the list.
-enum class Kind(val mark: String, val color: Color) {
-    Method("fn", Color(0xFF6EA8FE)),
-    Field("pr", Color(0xFF5BD49A)),
-    Snippet("sn", Color(0xFFF2C14E)),
-    Keyword("kw", Color(0xFFC792EA)),
-    Word("ab", Ink.Text3),
+enum class Kind(val mark: String) {
+    Method("fn"),
+    Field("pr"),
+    Snippet("sn"),
+    Keyword("kw"),
+    Word("ab"),
+    ;
+
+    val color: Color
+        get() = when (this) {
+            Method -> Ink.colors.code.call
+            Field -> Ink.colors.code.property
+            Snippet -> Ink.colors.code.constant
+            Keyword -> Ink.colors.code.keyword
+            Word -> Ink.Text3
+        }
 }
 
 // One suggestion. A | in insert marks where the cursor goes.

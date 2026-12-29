@@ -1,5 +1,7 @@
 package com.repodex.ui.editor
 
+import com.repodex.ui.VLine
+import com.repodex.ui.InkIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -15,14 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.DataObject
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Save
-import androidx.compose.material.icons.outlined.Science
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -97,18 +91,18 @@ fun EditorScreen(app: AppState) {
         closeBars = { find.open = false; goTo = null; focus.requestFocus() },
     )
     Column(Modifier.fillMaxSize()) {
-        ScreenBar(Icons.Outlined.Edit, "Editor", file?.file?.let { f -> root?.let { f.relativeToOrNull(it)?.path } ?: f.path } ?: "open a file from the tree") {
+        ScreenBar("Editor", file?.file?.let { f -> root?.let { f.relativeToOrNull(it)?.path } ?: f.path } ?: "open a file from the tree") {
             note?.let { Body(it, Modifier.weight(1f, fill = false), color = Ink.Text2, maxLines = 1) }
             if (file != null) {
-                KitButton("Find", Icons.Outlined.Search) { actions.find(false) }
-                if (file.isJson) KitButton("Format", Icons.Outlined.DataObject) { note = file.formatJson() ?: "Formatted" }
-                if (file.dirty) KitButton("Revert", Icons.AutoMirrored.Outlined.Undo) { file.revert(); note = "Read ${file.name} again from disk" }
-                if (file.name == "index.js") KitButton("Run in Playground", Icons.Outlined.Science) { save(); app.runFile(file.file) }
-                KitButton("Save", Icons.Outlined.Save, primary = true, enabled = file.dirty) { save() }
+                KitButton("Find", InkIcons.Search) { actions.find(false) }
+                if (file.isJson) KitButton("Format", InkIcons.Braces) { note = file.formatJson() ?: "Formatted" }
+                if (file.dirty) KitButton("Revert", InkIcons.Undo) { file.revert(); note = "Read ${file.name} again from disk" }
+                if (file.name == "index.js") KitButton("Run in Playground", InkIcons.Flask) { save(); app.runFile(file.file) }
+                KitButton("Save", InkIcons.Save, primary = true, enabled = file.dirty) { save() }
             }
         }
         if (root == null) {
-            com.repodex.ui.EmptyState(androidx.compose.material.icons.Icons.Outlined.Edit, "Nothing open", "Open a repository folder or a source file on Start, then pick a file here.") {
+            com.repodex.ui.EmptyState(InkIcons.Brush, "Nothing open", "Open a repository folder or a source file on Start, then pick a file here.") {
                 KitButton("Go to Start", primary = true) { app.screen = com.repodex.ui.Screen.Start }
             }
             return@Column
@@ -120,7 +114,7 @@ fun EditorScreen(app: AppState) {
                 onOpen = { app.edit(it) },
                 modifier = Modifier.width(250.dp),
             )
-            Box(Modifier.width(1.dp).fillMaxHeight().background(Ink.Line))
+            VLine()
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 Tabs(app)
                 if (file == null) {
@@ -178,7 +172,7 @@ private fun Tabs(app: AppState) {
                     )
                 }
             }
-            Box(Modifier.width(1.dp).fillMaxHeight().background(Ink.Line))
+            VLine()
         }
     }
     HLine()
@@ -197,7 +191,7 @@ private fun FindBar(find: FindState, file: OpenFile, focus: FocusRequester, say:
             KitButton("Next") { find.next(file, false) }
             Choice(if (find.replacing) "Hide replace" else "Replace", false) { find.replacing = !find.replacing }
             Box(Modifier.weight(1f))
-            Icon(Icons.Outlined.Close, "Close", Modifier.size(22.dp).clip(Corner).clickable { find.open = false; focus.requestFocus() }.padding(3.dp), tint = Ink.Text3)
+            Icon(InkIcons.Close, "Close", Modifier.size(22.dp).clip(Corner).clickable { find.open = false; focus.requestFocus() }.padding(3.dp), tint = Ink.Text3)
         }
         if (find.replacing) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

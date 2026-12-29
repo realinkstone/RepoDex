@@ -1,27 +1,20 @@
 package com.repodex.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -31,32 +24,57 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.repodex.engine.check.Outcome
-import com.repodex.core.History
+import com.repodex.core.Alerts
+import com.repodex.core.Change
+import com.repodex.core.CheckAll
 import com.repodex.core.Git
+import com.repodex.core.History
+import com.repodex.core.PrefsStore
 import com.repodex.core.RepoFetch
+import com.repodex.core.Template
 import com.repodex.core.Workspaces
 import com.repodex.core.repoFolder
-import com.repodex.core.PrefsStore
-import com.repodex.core.Template
+import com.repodex.engine.check.Outcome
 import com.repodex.ui.AppState
 import com.repodex.ui.Body
+import com.repodex.ui.CardShape
+import com.repodex.ui.Door
 import com.repodex.ui.Field
+import com.repodex.ui.Figure
+import com.repodex.ui.Figures
 import com.repodex.ui.Files
 import com.repodex.ui.HLine
+import com.repodex.ui.Heading
+import com.repodex.ui.IconAction
 import com.repodex.ui.Ink
+import com.repodex.ui.InkIcons
 import com.repodex.ui.KitButton
-import com.repodex.ui.Label
 import com.repodex.ui.Mono
 import com.repodex.ui.Panel
 import com.repodex.ui.Pill
 import com.repodex.ui.Screen
-import com.repodex.ui.ScreenBar
-import com.repodex.ui.Stat
+import com.repodex.ui.Stamp
 import com.repodex.ui.Tone
-import kotlinx.coroutines.launch
+import com.repodex.ui.TopInset
+import com.repodex.ui.rememberHover
 import java.io.File
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 @Composable
 fun StartScreen(app: AppState) {
@@ -64,58 +82,78 @@ fun StartScreen(app: AppState) {
     val next by app.schedule.nextRun.collectAsState()
     var making by remember { mutableStateOf(false) }
     var linking by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize()) {
-        ScreenBar(Icons.Outlined.Home, "RepoDex", "Start")
-        Row(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Column(Modifier.weight(1f).widthIn(max = 560.dp)) {
-                Label("Open")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    KitButton("Repo folder", Icons.Outlined.Folder) { Files.pickFolder("Open a repository folder")?.let { app.open(it) } }
-                    KitButton("Get from GitHub or a link", Icons.Outlined.Link) { linking = !linking; making = false }
-                    KitButton("One source file", Icons.Outlined.Description) { Files.pickSourceFile()?.let { app.open(it) } }
-                    KitButton("New source", Icons.Outlined.Add) { making = !making; linking = false }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 34.dp, end = 34.dp, top = TopInset + 34.dp, bottom = 34.dp)) {
+        val seal = Ink.Accent
+        Text(
+            buildAnnotatedString {
+                append("Make a source, ")
+                withStyle(SpanStyle(color = seal, fontStyle = FontStyle.Italic)) { append("check them all.") }
+            },
+            style = Ink.serif(46),
+        )
+        Body("Write, run and check Inkstone sources, with the engine the app reads them with.", Modifier.padding(top = 6.dp, bottom = 24.dp), color = Ink.Text2)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Door("Open a folder", "A repository on this computer", InkIcons.FolderOpen, false, Modifier.weight(1f)) { Files.pickFolder("Open a repository folder")?.let { app.open(it) } }
+            Door("Get from a link", "GitHub, or any repository address", InkIcons.Link, linking, Modifier.weight(1f)) { linking = !linking; making = false }
+            Door("Open one source", "A single index.js", InkIcons.FileText, false, Modifier.weight(1f)) { Files.pickSourceFile()?.let { app.open(it) } }
+            Door("New source", "From a starting file", InkIcons.Brush, making, Modifier.weight(1f)) { making = !making; linking = false }
+        }
+        app.error?.let { Body(it, Modifier.padding(top = 10.dp), color = Ink.Bad) }
+        if (making) NewSource(app) { making = false }
+        if (linking) GetRepo(app) { linking = false }
+        Row(Modifier.padding(top = 30.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+            Column(Modifier.weight(1.15f)) {
+                Heading("Recent", Modifier.padding(bottom = 10.dp))
+                Panel(Modifier.fillMaxWidth(), padding = 0.dp) {
+                    if (prefs.recent.isEmpty()) Body("Nothing opened yet. What you open stays on this list.", Modifier.padding(16.dp), color = Ink.Text3)
+                    prefs.recent.forEachIndexed { at, path ->
+                        if (at > 0) HLine()
+                        Recent(app, path)
+                    }
                 }
-                app.error?.let { Body(it, Modifier.padding(top = 8.dp), color = Ink.Bad) }
-                if (making) NewSource(app) { making = false }
-                if (linking) GetRepo(app) { linking = false }
-                Spacer(Modifier.height(18.dp))
-                Label("Recent")
-                if (prefs.recent.isEmpty()) Body("Nothing opened yet. Open a repository folder or one index.js, or get a repository from GitHub or a link.", color = Ink.Text2)
-                prefs.recent.forEach { path -> Recent(app, path) }
             }
-            Column(Modifier.weight(1f).widthIn(max = 460.dp)) {
+            Column(Modifier.weight(1f)) {
                 val repo = prefs.lastRepo
-                val last = remember(repo, app.checks.run.collectAsState().value.finishedAt) { repo?.let { History.list(it).firstOrNull() } }
-                Label("Last check of all sources")
+                val finished = app.checks.run.collectAsState().value.finishedAt
+                val last = remember(repo, finished) { repo?.let { History.list(it).firstOrNull() } }
+                Heading("Last check", Modifier.padding(bottom = 10.dp))
                 if (last == null) {
-                    Body("No run yet. Open a repository, then use Check all sources.", color = Ink.Text2)
+                    Panel(Modifier.fillMaxWidth()) { Body("No run yet. Open a repository, then check all of its sources at once.", color = Ink.Text3) }
                 } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Stat("Working", last.reports.count { it.outcome != Outcome.Fail }.toString(), Modifier.weight(1f))
-                        Stat("Broken", last.reports.count { it.outcome == Outcome.Fail }.toString(), Modifier.weight(1f), Ink.Bad)
-                    }
-                    Body("${File(last.repo).name}, ${ago(last.startedAt)}", Modifier.padding(top = 6.dp), color = Ink.Text3)
+                    val broken = last.reports.count { it.outcome == Outcome.Fail }
+                    Figures(
+                        listOf(
+                            Figure("Working", "${last.reports.size - broken}") { app.screen = Screen.CheckAll },
+                            Figure("Broken", "$broken", if (broken == 0) Ink.Text3 else Ink.Bad) { app.screen = Screen.CheckAll },
+                        ),
+                        size = 40,
+                    )
+                    Body("${File(last.repo).name}, ${ago(last.startedAt)}", Modifier.padding(top = 7.dp, start = 2.dp), color = Ink.Text3)
                 }
-                Spacer(Modifier.height(16.dp))
-                Label("Next scheduled run")
-                Panel(Modifier.fillMaxWidth().clickable { app.screen = Screen.Alerts }) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Outlined.Schedule, null, Modifier.size(16.dp), tint = Ink.Text2)
-                        Body(
-                            when {
-                                !prefs.scheduleOn -> "Off. Turn it on in Settings"
-                                next == null -> "Waiting for a repository"
-                                else -> "${clock(next!!)}, every ${prefs.scheduleHours} hours"
-                            },
-                        )
+                Panel(Modifier.fillMaxWidth().padding(top = 14.dp).clip(CardShape).clickable { app.screen = Screen.Alerts }) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(InkIcons.Clock, null, Modifier.size(18.dp), tint = Ink.Accent)
+                        Column {
+                            Text("Next check on the timer", style = Ink.small.copy(color = Ink.Text3))
+                            Body(
+                                when {
+                                    !prefs.scheduleOn -> "Off. Turn it on in Settings"
+                                    next == null -> "Waiting for a repository"
+                                    else -> "${clock(next!!)}, every ${prefs.scheduleHours} hours"
+                                },
+                            )
+                        }
                     }
                 }
-                Spacer(Modifier.height(16.dp))
-                Label("From a terminal or an AI tool")
+                Heading("From a terminal", Modifier.padding(top = 24.dp, bottom = 10.dp))
                 Panel(Modifier.fillMaxWidth()) {
-                    Mono("repodex check-all <repo> --json")
-                    Mono("repodex run <repo> <source> browse")
-                    Mono("repodex mcp")
+                    SelectionContainer {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Mono("repodex check-all <repo> --json", color = Ink.Text2)
+                            Mono("repodex run <repo> <source> browse", color = Ink.Text2)
+                            Mono("repodex mcp", color = Ink.Text2)
+                        }
+                    }
                 }
             }
         }
@@ -127,42 +165,38 @@ private fun Recent(app: AppState, path: String) {
     val file = File(path)
     val last = remember(path) { History.list(path).firstOrNull() }
     val origin = remember(path) { Workspaces.of(file)?.origin }
+    val hover = rememberHover()
     Column {
-        HLine()
         Row(
-            Modifier.fillMaxWidth().clickable { app.open(file) }.padding(vertical = 7.dp),
+            Modifier.fillMaxWidth().background(hover.fill(Color.Transparent, Ink.Neutral)).hoverable(hover.source).clickable { app.open(file) }
+                .pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 16.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val icon = when {
-                origin != null -> Icons.Outlined.Link
-                file.isDirectory -> Icons.Outlined.Folder
-                else -> Icons.Outlined.Description
+                origin != null -> InkIcons.Link
+                file.isDirectory -> InkIcons.Folder
+                else -> InkIcons.FileText
             }
-            Icon(icon, null, Modifier.size(16.dp), tint = Ink.Text2)
+            Icon(icon, null, Modifier.size(18.dp), tint = if (hover.isOn()) Ink.Accent else Ink.Text3)
             Column(Modifier.weight(1f)) {
                 val name = when {
                     file.name == "index.js" -> "${file.parentFile?.name}/index.js"
                     else -> file.name
                 }
-                Body(name, maxLines = 1)
+                Text(name, style = Ink.body.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Mono(path, color = Ink.Text3, maxLines = 1)
                 origin?.let { Mono("from $it", color = Ink.Text3, maxLines = 1) }
             }
-            if (!file.exists()) Pill("missing", Tone.Bad)
+            if (!file.exists()) Stamp("missing", Tone.Bad)
             if (last != null) {
-                Pill("${last.reports.count { it.outcome != Outcome.Fail }} pass", Tone.Ok)
+                Pill("${last.reports.count { it.outcome != Outcome.Fail }} work", Tone.Ok)
                 val broken = last.reports.count { it.outcome == Outcome.Fail }
                 if (broken > 0) Pill("$broken broke", Tone.Bad)
             }
-            Icon(
-                Icons.Outlined.Close,
-                "Take off this list, the folder stays",
-                Modifier.size(22.dp).clickable {
-                    PrefsStore.update { p -> p.copy(recent = p.recent - path, lastRepo = p.lastRepo.takeIf { it != path }) }
-                }.padding(3.dp),
-                tint = Ink.Text3,
-            )
+            IconAction(InkIcons.Close, "Take off this list, the folder stays", Ink.Text3, size = 24) {
+                PrefsStore.update { p -> p.copy(recent = p.recent - path, lastRepo = p.lastRepo.takeIf { it != path }) }
+            }
         }
     }
 }
@@ -175,18 +209,18 @@ private fun GetRepo(app: AppState, done: () -> Unit) {
     var status by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val origin = RepoFetch.originOf(url)
-    Panel(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-        Label("Get a repository")
+    Panel(Modifier.fillMaxWidth().padding(top = 12.dp), padding = 18.dp) {
+        Heading("Get a repository", Modifier.padding(bottom = 4.dp), size = 22)
         Body(
             "A GitHub page or owner/name is cloned with git, so you can commit and push. Any other link to a folder with versioning.json is downloaded file by file. Either way it becomes a normal folder you can edit.",
             color = Ink.Text3,
         )
         Field(url, { url = it }, Modifier.fillMaxWidth().padding(top = 8.dp), placeholder = "https://github.com/owner/repo", mono = true)
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Folder, null, Modifier.size(15.dp), tint = Ink.Text2)
+            Icon(InkIcons.Folder, null, Modifier.size(15.dp), tint = Ink.Text2)
             Mono(origin?.let { java.io.File(prefs.repoFolder, it.name).path } ?: prefs.repoFolder.path, Modifier.weight(1f), color = Ink.Text2, maxLines = 1)
             KitButton("Change folder") { Files.pickFolder("Where should repositories go?")?.let { f -> PrefsStore.update { it.copy(workspaceRoot = f.absolutePath) } } }
-            KitButton(if (busy) "Getting" else "Get", Icons.Outlined.Link, primary = true, enabled = !busy && origin != null) {
+            KitButton(if (busy) "Getting" else "Get", InkIcons.Link, primary = true, enabled = !busy && origin != null) {
                 busy = true
                 scope.launch {
                     val result = app.getRepo(url, prefs.repoFolder) { status = it }
@@ -211,8 +245,8 @@ private fun NewSource(app: AppState, done: () -> Unit) {
     var id by remember { mutableStateOf("") }
     var site by remember { mutableStateOf("https://") }
     var problem by remember { mutableStateOf<String?>(null) }
-    Panel(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-        Label("New source from a starting file")
+    Panel(Modifier.fillMaxWidth().padding(top = 12.dp), padding = 18.dp) {
+        Heading("New source", Modifier.padding(bottom = 10.dp), size = 22)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Field(id, { id = it }, Modifier.weight(1f), placeholder = "id, such as mysite")
             Field(site, { site = it }, Modifier.weight(2f), placeholder = "https://the-site.com")

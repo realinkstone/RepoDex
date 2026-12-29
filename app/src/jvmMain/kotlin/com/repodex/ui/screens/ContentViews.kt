@@ -1,5 +1,6 @@
 package com.repodex.ui.screens
 
+import com.repodex.ui.InkIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,8 +21,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,7 +61,7 @@ fun TitleGrid(value: JsonElement, hasNext: Boolean, onNext: () -> Unit, onPick: 
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (hasNext) KitButton("Next page", Icons.AutoMirrored.Outlined.ArrowForward, onClick = onNext)
+                if (hasNext) KitButton("Next page", InkIcons.ArrowRight, onClick = onNext)
                 Body(if (hasNext) "metadata says there is another page" else "metadata is empty, so this is the last page", color = Ink.Text3)
             }
         }
@@ -105,7 +104,7 @@ fun DetailsView(value: JsonElement, onChapters: () -> Unit, onVolumes: (String) 
             }
             SelectionContainer { Body(info.str("desc") ?: info.str("summary") ?: "(no description)", color = Ink.Text2) }
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                KitButton("Chapters", Icons.AutoMirrored.Outlined.ArrowForward, primary = true, onClick = onChapters)
+                KitButton("Chapters", InkIcons.ArrowRight, primary = true, onClick = onChapters)
                 info.str("volumesId")?.let { v -> KitButton("Volumes") { onVolumes(v) } }
             }
         }

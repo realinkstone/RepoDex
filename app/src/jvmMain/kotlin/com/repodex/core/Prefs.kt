@@ -33,6 +33,10 @@ data class Prefs(
     val tabSize: Int = 2,
     val autoSaveSeconds: Int = 0,
     val startScreen: String = "Start",
+    // light, dark, or system for the one the computer uses.
+    val theme: String = "system",
+    // True keeps the sidebar down to its icons.
+    val smallSidebar: Boolean = false,
     val uiScale: Int = 100,
     val textScale: Int = 100,
     val uiFont: String = "",

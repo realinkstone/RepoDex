@@ -1,14 +1,10 @@
 package com.repodex.ui.settings
 
+import com.repodex.ui.InkIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -68,9 +64,9 @@ fun AccessSettings() {
     Setting("MCP server", "The AI app starts it itself and talks over stdin and stdout. No network port opens.") { Pill("on this computer only", Tone.Ok) }
     Mono(Access.shortCommand("mcp"), Modifier.padding(vertical = 4.dp), maxLines = 2)
     FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        KitButton("Test MCP", Icons.Outlined.PlayArrow) { work { AiSetup.test() } }
-        KitButton("Copy MCP config", Icons.Outlined.ContentCopy) { Files.copy(Access.mcpConfig()) }
-        KitButton("Copy Claude Code command", Icons.Outlined.ContentCopy) { Files.copy(Access.claudeCode()) }
+        KitButton("Test MCP", InkIcons.Play) { work { AiSetup.test() } }
+        KitButton("Copy MCP config", InkIcons.Copy) { Files.copy(Access.mcpConfig()) }
+        KitButton("Copy Claude Code command", InkIcons.Copy) { Files.copy(Access.claudeCode()) }
     }
     said?.let { Body(it, Modifier.padding(top = 8.dp), color = Ink.Text2) }
     Group("AI apps")
@@ -81,13 +77,13 @@ fun AccessSettings() {
             when {
                 c.added && !c.current -> {
                     Pill("old path", Tone.Warn)
-                    KitButton("Update", Icons.Outlined.Add, Modifier.padding(start = 6.dp)) { work { c.client.add() } }
+                    KitButton("Update", InkIcons.Plus, Modifier.padding(start = 6.dp)) { work { c.client.add() } }
                 }
                 c.added -> {
                     Pill("added", Tone.Ok)
-                    KitButton("Remove", Icons.Outlined.Remove, Modifier.padding(start = 6.dp)) { work { c.client.remove() } }
+                    KitButton("Remove", InkIcons.Minus, Modifier.padding(start = 6.dp)) { work { c.client.remove() } }
                 }
-                else -> KitButton("Add", Icons.Outlined.Add) { work { c.client.add() } }
+                else -> KitButton("Add", InkIcons.Plus) { work { c.client.add() } }
             }
         }
     }
@@ -103,7 +99,7 @@ fun AccessSettings() {
     Mono(Access.shortCommand("ci <repo> --changed origin/main"), maxLines = 2)
     Mono(Access.shortCommand("ai add claudedesktop"), maxLines = 2)
     Mono(Access.shortCommand("help"), maxLines = 2)
-    KitButton("Copy the command", Icons.Outlined.ContentCopy, Modifier.padding(top = 8.dp)) { Files.copy(Access.fullCommand()) }
+    KitButton("Copy the command", InkIcons.Copy, Modifier.padding(top = 8.dp)) { Files.copy(Access.fullCommand()) }
     Group("Recent tool use")
     if (uses.isEmpty()) Body("No AI app has used RepoDex yet.", color = Ink.Text3)
     uses.forEach { Mono(shortUse(it), maxLines = 1) }

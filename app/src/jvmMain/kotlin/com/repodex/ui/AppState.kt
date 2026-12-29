@@ -1,18 +1,5 @@
 package com.repodex.ui
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Hub
-import androidx.compose.material.icons.outlined.Commit
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material.icons.outlined.Science
-import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material.icons.outlined.Terminal
-import androidx.compose.material.icons.outlined.TravelExplore
-import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -42,17 +29,17 @@ import java.io.File
 
 // The screens on the left bar.
 enum class Screen(val title: String, val icon: ImageVector) {
-    Start("Start", Icons.Outlined.Home),
-    Sources("Sources", Icons.Outlined.Inventory2),
-    Editor("Editor", Icons.Outlined.Edit),
-    Blocks("Blocks", Icons.Outlined.Widgets),
-    Playground("Playground", Icons.Outlined.Science),
-    CheckAll("Check all sources", Icons.Outlined.TaskAlt),
-    Changes("Changes and git", Icons.Outlined.Commit),
-    Network("Network", Icons.Outlined.Hub),
-    Console("JS console", Icons.Outlined.Terminal),
-    Selector("Selector tester", Icons.Outlined.TravelExplore),
-    Alerts("Settings", Icons.Outlined.Settings),
+    Start("Start", InkIcons.Home),
+    Sources("Sources", InkIcons.Shelf),
+    Editor("Editor", InkIcons.Brush),
+    Blocks("Blocks", InkIcons.Blocks),
+    Playground("Playground", InkIcons.Flask),
+    CheckAll("Check all", InkIcons.Seal),
+    Changes("Changes", InkIcons.Commit),
+    Network("Network", InkIcons.Network),
+    Console("Console", InkIcons.Terminal),
+    Selector("Selectors", InkIcons.Target),
+    Alerts("Settings", InkIcons.Settings),
 }
 
 // What the Sources page is showing, kept while other screens are open.
@@ -85,6 +72,8 @@ class AppState(val scope: CoroutineScope) {
     val openFiles = androidx.compose.runtime.mutableStateListOf<OpenFile>()
     var currentFile by mutableStateOf<OpenFile?>(null)
     var expanded by mutableStateOf(emptySet<String>())
+    // The source whose sheet is open on the Sources page.
+    var openSource by mutableStateOf<String?>(null)
     var newSource by mutableStateOf(false)
     var makeSource by mutableStateOf(false)
     var palette by mutableStateOf(false)

@@ -1,5 +1,6 @@
 package com.repodex.ui.editor
 
+import com.repodex.ui.InkIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,16 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Article
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.DataObject
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,10 +46,10 @@ fun FileTree(root: File, current: File?, stamp: Int, expanded: Set<String>, onTo
     val rows = remember(root, expanded, find, stamp) {
         if (find.isBlank()) rowsOf(root, expanded, 0) else matches(root, find)
     }
-    Column(modifier.fillMaxHeight().padding(8.dp)) {
+    Column(modifier.fillMaxHeight().padding(start = 20.dp, end = 10.dp, top = 4.dp, bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Field(find, { find = it }, Modifier.weight(1f), placeholder = "Go to file")
-            Icon(Icons.Outlined.Add, "New file", Modifier.padding(start = 4.dp).size(26.dp).clip(Corner).clickable { making = !making }.padding(5.dp), tint = Ink.Text2)
+            Field(find, { find = it }, Modifier.weight(1f), placeholder = "Go to file", search = true)
+            Icon(InkIcons.Plus, "New file", Modifier.padding(start = 4.dp).size(26.dp).clip(Corner).clickable { making = !making }.padding(5.dp), tint = Ink.Text2)
         }
         if (making) {
             val base = current?.parentFile?.takeIf { it.startsWith(root) } ?: root
@@ -91,7 +82,7 @@ fun FileTree(root: File, current: File?, stamp: Int, expanded: Set<String>, onTo
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    if (dir) Icon(if (open) Icons.Outlined.ExpandMore else Icons.Outlined.ChevronRight, null, Modifier.size(14.dp), tint = Ink.Text3)
+                    if (dir) Icon(if (open) InkIcons.ChevronDown else InkIcons.ChevronRight, null, Modifier.size(14.dp), tint = Ink.Text3)
                     Icon(iconOf(row.file), null, Modifier.size(14.dp), tint = if (dir) Ink.Text2 else colorOf(row.file))
                     Text(
                         if (find.isBlank()) row.file.name else row.file.relativeTo(root).invariantSeparatorsPath,
@@ -125,12 +116,12 @@ private fun matches(root: File, find: String): List<TreeRow> {
 }
 
 private fun iconOf(file: File): ImageVector = when {
-    file.isDirectory -> Icons.Outlined.Folder
-    file.extension in setOf("js", "mjs", "cjs", "ts") -> Icons.Outlined.Code
-    file.extension == "json" -> Icons.Outlined.DataObject
-    file.extension in setOf("md", "txt") -> Icons.AutoMirrored.Outlined.Article
-    file.extension in setOf("png", "jpg", "jpeg", "webp", "gif", "svg") -> Icons.Outlined.Image
-    else -> Icons.AutoMirrored.Outlined.InsertDriveFile
+    file.isDirectory -> InkIcons.Folder
+    file.extension in setOf("js", "mjs", "cjs", "ts") -> InkIcons.Code
+    file.extension == "json" -> InkIcons.Braces
+    file.extension in setOf("md", "txt") -> InkIcons.FileText
+    file.extension in setOf("png", "jpg", "jpeg", "webp", "gif", "svg") -> InkIcons.Image
+    else -> InkIcons.File
 }
 
 private fun colorOf(file: File): Color = when (file.extension) {

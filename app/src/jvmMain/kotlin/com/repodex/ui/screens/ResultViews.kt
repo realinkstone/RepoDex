@@ -1,9 +1,7 @@
 package com.repodex.ui.screens
 
-import androidx.compose.material.icons.outlined.PlayCircleOutline
+import com.repodex.ui.InkIcons
 import androidx.compose.foundation.background
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Code
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,7 +67,7 @@ private val pretty = Json { prettyPrint = true }
 fun StackLink(app: AppState, text: String, file: java.io.File?) {
     val f = file ?: return
     val line = Regex(Regex.escape(f.name) + ":(\\d+)").find(text)?.groupValues?.get(1)?.toIntOrNull() ?: return
-    KitButton("Open ${f.name} at line $line", Icons.Outlined.Code, Modifier.padding(top = 8.dp)) { app.edit(f, line) }
+    KitButton("Open ${f.name} at line $line", InkIcons.Code, Modifier.padding(top = 8.dp)) { app.edit(f, line) }
 }
 
 @Composable
@@ -79,7 +77,7 @@ fun ResultPane(app: AppState, session: SourceSession, modifier: Modifier) {
     Column(modifier.fillMaxWidth().padding(10.dp)) {
         if (result == null) {
             com.repodex.ui.EmptyState(
-                androidx.compose.material.icons.Icons.Outlined.PlayCircleOutline,
+                InkIcons.PlayCircle,
                 "Nothing run yet",
                 com.repodex.ui.Keys.say("Pick a method on the left and press Run, or Ctrl+Enter. Results show the way an app would show them, with every field problem listed."),
             )
@@ -208,7 +206,7 @@ fun ConsolePane(app: AppState, session: SourceSession) {
     val list = rememberLazyListState()
     LaunchedEffect(mine.size) { if (mine.isNotEmpty()) list.scrollToItem(mine.lastIndex) }
     HLine()
-    Column(Modifier.fillMaxWidth().height(150.dp).padding(horizontal = 10.dp, vertical = 6.dp)) {
+    Column(Modifier.fillMaxWidth().height(150.dp).padding(horizontal = 18.dp, vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Label("console", Modifier.weight(1f))
             Body("Clear", Modifier.clickable { app.console.clear() }, color = Ink.Accent)

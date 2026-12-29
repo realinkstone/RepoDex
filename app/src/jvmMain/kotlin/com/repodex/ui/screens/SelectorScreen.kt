@@ -1,5 +1,6 @@
 package com.repodex.ui.screens
 
+import com.repodex.ui.InkIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,10 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -67,12 +64,12 @@ fun SelectorScreen(app: AppState) {
         result = Tools.selectOn(url, selector, attr.ifBlank { null }, null, page)
     }
     Column(Modifier.fillMaxSize()) {
-        ScreenBar(Icons.Outlined.TravelExplore, "Selector tester", "fetched the way the source would, matched with the same cheerio")
-        Column(Modifier.fillMaxSize().padding(12.dp)) {
+        ScreenBar("Selectors", "A page fetched the way the source would, matched with the same cheerio")
+        Column(Modifier.fillMaxSize().padding(start = 26.dp, end = 22.dp, bottom = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field(url, { url = it }, Modifier.weight(1f), placeholder = "https://site.com/page", mono = true)
                 session?.source?.entry?.hosts?.let { Choice("Use ${session?.source?.entry?.id} hosts", useHosts) { useHosts = !useHosts } }
-                KitButton("Fetch", Icons.Outlined.Download, primary = true, enabled = url.startsWith("http")) {
+                KitButton("Fetch", InkIcons.Download, primary = true, enabled = url.startsWith("http")) {
                     app.scope.launch {
                         status = "fetching"
                         val hosts = if (useHosts) session?.source?.entry?.hosts else null
@@ -117,7 +114,7 @@ private fun PageHtml(html: String?, result: SelectResult?, modifier: Modifier) {
         Label("page html, ${lines.size} lines")
         if (html == null) {
             com.repodex.ui.EmptyState(
-                androidx.compose.material.icons.Icons.Outlined.TravelExplore,
+                InkIcons.Target,
                 "No page yet",
                 "Paste an address above and press Fetch, or send a page here from the Network screen. Matches light up as you type a selector.",
             )
@@ -139,7 +136,7 @@ private fun Matches(selector: String, attr: String, result: SelectResult?, modif
     Panel(modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Label("matches, with .attr('${attr.ifBlank { "-" }}') and .text()", Modifier.weight(1f))
-            KitButton("Copy as code", Icons.Outlined.ContentCopy) { Files.copy(code(selector, attr)) }
+            KitButton("Copy as code", InkIcons.Copy) { Files.copy(code(selector, attr)) }
         }
         SelectionContainer {
             LazyColumn {

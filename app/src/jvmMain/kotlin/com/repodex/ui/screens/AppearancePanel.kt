@@ -22,7 +22,10 @@ import com.repodex.ui.Body
 import com.repodex.ui.Choice
 import com.repodex.ui.Field
 import com.repodex.ui.Ink
+import com.repodex.ui.Mono
+import com.repodex.ui.ThemeChange
 import com.repodex.ui.settings.Setting
+import kotlinx.coroutines.flow.update
 
 // Fonts of Windows, Mac and Linux. Only the ones this computer has are shown.
 private val UiFonts = listOf(
@@ -31,6 +34,17 @@ private val UiFonts = listOf(
 private val CodeFonts = listOf(
     "Cascadia Code", "Cascadia Mono", "SF Mono", "Menlo", "JetBrains Mono", "Fira Code", "Consolas", "Ubuntu Mono", "DejaVu Sans Mono", "Source Code Pro", "Courier New",
 )
+
+// Light, dark, or the one the computer uses.
+@Composable
+fun ThemeSettings() {
+    val p by PrefsStore.prefs.collectAsState()
+    Setting("Theme", "Paper or ink. The switch at the foot of the sidebar changes it too.") {
+        listOf("light" to "Light", "dark" to "Dark", "system" to "Same as the computer").forEach { (id, name) ->
+            Choice(name, p.theme == id) { if (!ThemeChange.running) PrefsStore.update { it.copy(theme = id) } }
+        }
+    }
+}
 
 // Sizes and the app font. Every change shows at once.
 @Composable

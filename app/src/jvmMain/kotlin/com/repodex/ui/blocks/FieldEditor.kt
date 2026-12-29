@@ -1,5 +1,6 @@
 package com.repodex.ui.blocks
 
+import com.repodex.ui.InkIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,9 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -70,7 +68,7 @@ fun FieldLine(f: FieldRead, page: Boolean, method: Method, named: Boolean, remov
             if (named) NamePick(f.name, method, Modifier.width(98.dp)) { change(f.copy(name = it)) }
             Field(f.css, { change(f.copy(css = it)) }, Modifier.weight(1f), placeholder = if (page) "the item itself" else "the item itself", mono = true)
             if (page) TakePick(f.take) { change(f.copy(take = it)) }
-            if (remove != null) Icon(Icons.Outlined.Close, "Remove", Modifier.size(16.dp).clickable(onClick = remove), tint = Ink.Text3)
+            if (remove != null) Icon(InkIcons.Close, "Remove", Modifier.size(16.dp).clickable(onClick = remove), tint = Ink.Text3)
         }
         FlowRow(Modifier.padding(start = if (named) 104.dp else 0.dp, top = 3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             if (page && f.take == "attr") Field(f.attr, { change(f.copy(attr = it)) }, Modifier.width(110.dp), placeholder = "attribute", mono = true)
@@ -124,7 +122,7 @@ private fun AddFix(add: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         Row(Modifier.clickable { open = true }.padding(horizontal = 6.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Add, null, Modifier.size(13.dp), tint = Ink.Text3)
+            Icon(InkIcons.Plus, null, Modifier.size(13.dp), tint = Ink.Text3)
             Text("fix", style = Ink.small.copy(color = Ink.Text3))
         }
         DropdownMenu(open, { open = false }) {

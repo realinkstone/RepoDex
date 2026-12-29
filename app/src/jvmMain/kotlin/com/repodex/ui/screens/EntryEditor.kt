@@ -1,6 +1,7 @@
 package com.repodex.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,11 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.DataObject
-import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,20 +20,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.unit.dp
+import com.repodex.core.RepoTools
+import com.repodex.core.blocks.Kind
 import com.repodex.engine.repo.IndexEdit
 import com.repodex.engine.repo.LocalSource
 import com.repodex.engine.repo.RepoFolder
-import com.repodex.core.RepoTools
 import com.repodex.ui.AppState
 import com.repodex.ui.Body
+import com.repodex.ui.CardShape
 import com.repodex.ui.Choice
-import com.repodex.ui.Corner
 import com.repodex.ui.Field
 import com.repodex.ui.Ink
+import com.repodex.ui.InkIcons
 import com.repodex.ui.KitButton
 import com.repodex.ui.Label
 import com.repodex.ui.Mono
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -65,7 +66,7 @@ fun EntryEditor(app: AppState, repo: RepoFolder, source: LocalSource, close: () 
     var statusNote by remember { mutableStateOf(text("statusNote")) }
     var problem by remember { mutableStateOf<String?>(null) }
     Column(
-        Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(Corner).background(Ink.Raised).padding(12.dp),
+        Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(CardShape).background(Ink.Raised).border(1.dp, Ink.Line, CardShape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Label("Entry in versioning.json")
@@ -108,7 +109,7 @@ fun EntryEditor(app: AppState, repo: RepoFolder, source: LocalSource, close: () 
         }
         Body("Settings, tags and every other key stay as they are. Use Edit as JSON for those.", color = Ink.Text3)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            KitButton("Save entry", Icons.Outlined.Save, primary = true) {
+            KitButton("Save entry", InkIcons.Save, primary = true) {
                 fun opt(value: String): JsonElement? = value.trim().ifEmpty { null }?.let(::JsonPrimitive)
                 val changes = mapOf(
                     "name" to opt(name), "version" to opt(version), "medium" to opt(medium), "language" to opt(language),
@@ -121,7 +122,7 @@ fun EntryEditor(app: AppState, repo: RepoFolder, source: LocalSource, close: () 
                 problem = runCatching { RepoTools.update(repo, source.entry.id, changes) }.exceptionOrNull()?.message
                 if (problem == null) { app.notice = "Saved the entry of ${source.entry.id}"; close(); app.refresh() }
             }
-            KitButton("Edit as JSON", Icons.Outlined.DataObject) {
+            KitButton("Edit as JSON", InkIcons.Braces) {
                 app.edit(repo.indexFile, IndexEdit.lineOf(repo.indexFile.readText(), source.entry.id))
             }
             KitButton("Cancel") { close() }
@@ -142,7 +143,7 @@ fun NewSourcePanel(app: AppState, repo: RepoFolder, copyOf: LocalSource?, close:
     var problem by remember { mutableStateOf<String?>(null) }
     val categories = repo.sources.mapNotNull { it.category }.distinct().sorted()
     Column(
-        Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(Corner).background(Ink.Raised).padding(12.dp),
+        Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(CardShape).background(Ink.Raised).border(1.dp, Ink.Line, CardShape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Label(if (copyOf != null) "Copy ${copyOf.entry.name} as a new source" else "New source")
@@ -163,7 +164,7 @@ fun NewSourcePanel(app: AppState, repo: RepoFolder, copyOf: LocalSource?, close:
             color = Ink.Text3,
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            KitButton(if (copyOf != null) "Copy" else "Create", if (copyOf != null) Icons.Outlined.ContentCopy else Icons.Outlined.Add, primary = true, enabled = id.isNotBlank()) {
+            KitButton(if (copyOf != null) "Copy" else "Create", if (copyOf != null) InkIcons.Copy else InkIcons.Plus, primary = true, enabled = id.isNotBlank()) {
                 val made = runCatching {
                     if (copyOf != null) RepoTools.duplicate(repo, copyOf, id.trim(), name) else RepoTools.create(repo, id.trim(), name, site, category, medium, language)
                 }

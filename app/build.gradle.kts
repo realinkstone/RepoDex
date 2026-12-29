@@ -43,7 +43,6 @@ kotlin {
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
             implementation(libs.compose.material3)
-            implementation(libs.compose.materialIcons)
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor)
             implementation(libs.ktor.client.okhttp)
@@ -55,6 +54,9 @@ kotlin {
             implementation("org.openjfx:jdk-jsobject:$fx")
             implementation(libs.kotlinx.serialization.json)
             runtimeOnly("org.slf4j:slf4j-nop:2.0.17")
+        }
+        jvmTest.dependencies {
+            implementation(kotlin("test"))
         }
     }
 }
