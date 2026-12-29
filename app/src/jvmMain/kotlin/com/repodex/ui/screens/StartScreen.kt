@@ -68,6 +68,7 @@ import com.repodex.ui.Screen
 import com.repodex.ui.Stamp
 import com.repodex.ui.Tone
 import com.repodex.ui.TopInset
+import com.repodex.ui.fadeTo
 import com.repodex.ui.rememberHover
 import java.io.File
 import java.time.Instant
@@ -178,7 +179,7 @@ private fun Recent(app: AppState, path: String) {
                 file.isDirectory -> InkIcons.Folder
                 else -> InkIcons.FileText
             }
-            Icon(icon, null, Modifier.size(18.dp), tint = if (hover.isOn()) Ink.Accent else Ink.Text3)
+            Icon(icon, null, Modifier.size(18.dp), tint = fadeTo(if (hover.isOn()) Ink.Accent else Ink.Text3, 160))
             Column(Modifier.weight(1f)) {
                 val name = when {
                     file.name == "index.js" -> "${file.parentFile?.name}/index.js"

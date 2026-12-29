@@ -1,6 +1,9 @@
 package com.repodex.ui.screens
 
+import androidx.compose.animation.core.EaseOutCubic
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,6 +29,8 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -73,7 +80,6 @@ import com.repodex.ui.VLine
 import com.repodex.ui.fadeTo
 import com.repodex.ui.rememberHover
 import java.io.File
-import kotlinx.coroutines.selects.select
 
 private val IconShape = RoundedCornerShape(11.dp)
 
@@ -105,7 +111,10 @@ fun SourceCard(app: AppState, repo: Opened, s: LocalSource, report: SourceReport
     val e = s.entry
     val hover = rememberHover()
     val on = hover.isOn()
-    val edge = fadeTo(if (picked) Ink.Accent.copy(alpha = 0.7f) else if (on) Ink.Text3.copy(alpha = 0.6f) else Ink.Line, 130)
+    val edge = fadeTo(if (picked) Ink.Accent.copy(alpha = 0.7f) else if (on) Ink.Text3.copy(alpha = 0.6f) else Ink.Line, 200)
+    // How far the actions are out. They come in one after the other and leave together, quicker.
+    val out = animateFloatAsState(if (on) 1f else 0f, tween(if (on) 420 else 170, easing = LinearEasing), label = "actions")
+    val moving by remember { derivedStateOf { out.value > 0f } }
     Column(
         Modifier.fillMaxWidth().height(108.dp).clip(CardShape).background(if (picked) Ink.Picked else Color.Transparent).background(if (picked) Color.Transparent else Ink.Raised)
             .border(1.dp, edge, CardShape).hoverable(hover.source).clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
@@ -120,25 +129,48 @@ fun SourceCard(app: AppState, repo: Opened, s: LocalSource, report: SourceReport
             }
         }
         Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (on) {
-                Row(Modifier.weight(1f).offset(x = (-5).dp)) {
-                    IconAction(InkIcons.Flask, "Open in Playground", enabled = s.file != null) { app.select(s); app.screen = Screen.Playground }
-                    IconAction(InkIcons.Code, "Edit the code", enabled = s.file != null) { s.file?.let { app.edit(it) } }
-                    IconAction(InkIcons.Blocks, "Edit with blocks", enabled = s.folder != null) { app.select(s); app.screen = Screen.Blocks }
-                    IconAction(InkIcons.Seal, "Check this source", enabled = s.file != null) { check(app, repo, s) }
-                }
-            } else {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 Text(
                     listOfNotNull(SourceFilter.placeOf(s), e.language?.uppercase(), "18+".takeIf { e.contentRating == "adult" }).joinToString("  ·  "),
-                    Modifier.weight(1f),
+                    Modifier.graphicsLayer {
+                        val gone = part(out.value, 0f, 0.4f)
+                        alpha = 1f - gone
+                        translationY = -7.dp.toPx() * gone
+                    },
                     style = Ink.small.copy(color = Ink.Text2),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (on || moving) {
+                    Row(Modifier.offset(x = (-5).dp)) {
+                        CardAction(0, out, InkIcons.Flask, "Open in Playground", s.file != null) { app.select(s); app.screen = Screen.Playground }
+                        CardAction(1, out, InkIcons.Code, "Edit the code", s.file != null) { s.file?.let { app.edit(it) } }
+                        CardAction(2, out, InkIcons.Blocks, "Edit with blocks", s.folder != null) { app.select(s); app.screen = Screen.Blocks }
+                        CardAction(3, out, InkIcons.Seal, "Check this source", s.file != null) { check(app, repo, s) }
+                    }
+                }
             }
             if (s.file == null) Stamp("no index.js", Tone.Bad) else e.status?.let { Stamp(it, Tone.Warn) } ?: ResultStamp(report)
         }
     }
+}
+
+// The share of a movement that is done between two points of it, slowing down at the end.
+private fun part(all: Float, from: Float, to: Float): Float = EaseOutCubic.transform(((all - from) / (to - from)).coerceIn(0f, 1f))
+
+// One action of a card. It rises into the place the line of text left, a moment after the one before it.
+@Composable
+private fun CardAction(index: Int, out: State<Float>, icon: ImageVector, tip: String, enabled: Boolean, onClick: () -> Unit) {
+    val start = 0.12f + index * 0.11f
+    Box(
+        Modifier.graphicsLayer {
+            val here = part(out.value, start, start + 0.55f)
+            alpha = here
+            translationY = 12.dp.toPx() * (1f - here)
+            scaleX = 0.8f + 0.2f * here
+            scaleY = scaleX
+        },
+    ) { IconAction(icon, tip, enabled = enabled, onClick = onClick) }
 }
 
 private fun check(app: AppState, repo: Opened, s: LocalSource) {

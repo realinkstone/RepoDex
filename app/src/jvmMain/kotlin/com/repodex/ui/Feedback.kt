@@ -97,7 +97,8 @@ fun IconAction(icon: ImageVector, label: String, tint: Color = Ink.Text2, enable
                 .hoverable(hover.source).clickable(enabled = enabled, onClickLabel = label, onClick = onClick).pointerHoverIcon(PointerIcon.Hand),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, label, Modifier.size((size * 0.57f).dp), tint = if (enabled) tint else Ink.Line2)
+            val lit = if (enabled && hover.isOn() && tint == Ink.Text2) Ink.Text1 else tint
+            Icon(icon, label, Modifier.size((size * 0.57f).dp), tint = fadeTo(if (enabled) lit else Ink.Line2, 140))
         }
     }
 }

@@ -52,7 +52,7 @@ fun ThemeSwitch(modifier: Modifier = Modifier) {
     }
     Tip(if (dark) "Light theme" else "Dark theme") {
         Box(
-            modifier.width(42.dp).height(24.dp).clip(PillShape).background(Ink.Neutral).border(1.dp, if (hover.isOn()) Ink.Accent else Ink.Line2, PillShape)
+            modifier.width(42.dp).height(24.dp).clip(PillShape).background(Ink.Neutral).border(1.dp, fadeTo(if (hover.isOn()) Ink.Accent else Ink.Line2, 160), PillShape)
                 .hoverable(hover.source).clickable(role = Role.Switch, onClickLabel = "Change the theme") { ThemeChange.toggle() }
                 .pointerHoverIcon(PointerIcon.Hand).padding(2.dp),
             contentAlignment = Alignment.CenterStart,

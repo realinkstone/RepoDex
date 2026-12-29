@@ -168,7 +168,7 @@ private fun Brand(small: Boolean, canGrow: Boolean, modifier: Modifier) {
 @Composable
 private fun GoTo(app: AppState, small: Boolean, modifier: Modifier) {
     val hover = rememberHover()
-    val edge = if (hover.isOn()) Ink.Accent else Ink.Line2
+    val edge = fadeTo(if (hover.isOn()) Ink.Accent else Ink.Line2, 160)
     val base = modifier.fillMaxWidth().height(34.dp).clip(PillShape).background(Ink.Raised).border(1.dp, edge, PillShape)
         .hoverable(hover.source).clickable { app.palette = true }.pointerHoverIcon(PointerIcon.Hand)
     if (small) {
@@ -198,7 +198,7 @@ private fun RepoCard(app: AppState) {
                 val corner = Offset(size.width, 0f)
                 drawRect(Brush.radialGradient(listOf(glow.copy(alpha = 0.20f), Color.Transparent), corner, size.width * 0.8f))
             }
-            .border(1.dp, if (hover.isOn()) Ink.Line2 else Ink.Line, CardShape).hoverable(hover.source).pointerHoverIcon(PointerIcon.Hand)
+            .border(1.dp, fadeTo(if (hover.isOn()) Ink.Line2 else Ink.Line, 160), CardShape).hoverable(hover.source).pointerHoverIcon(PointerIcon.Hand)
             .clickable {
                 app.screen = when {
                     run.running -> Screen.CheckAll
