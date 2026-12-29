@@ -1,0 +1,50 @@
+# Checks sources with RepoDex. Pull requests check the sources they change, and every source is checked once a day.
+name: RepoDex
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repodex-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install RepoDex
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo realinkstone/RepoDex --pattern '*-linux-amd64.deb' --dir "$RUNNER_TEMP/repodex"
+          sudo apt-get update -q
+          sudo apt-get install -y -q "$RUNNER_TEMP"/repodex/*.deb libwebkit2gtk-4.1-0 xvfb
+          echo "REPODEX=$(dpkg -L repodex | grep '/bin/' | head -n 1)" >> "$GITHUB_ENV"
+
+      - name: Check changed sources
+        if: github.event_name == 'pull_request'
+        run: xvfb-run -a "$REPODEX" ci . --changed "origin/${{ github.base_ref }}" --junit repodex.xml
+
+      - name: Check every source
+        if: github.event_name != 'pull_request'
+        run: xvfb-run -a "$REPODEX" ci . --quick --junit repodex.xml
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: repodex-report
+          path: repodex.xml
+          if-no-files-found: ignore
