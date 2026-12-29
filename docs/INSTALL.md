@@ -7,8 +7,9 @@ It installs for your user only and needs no admin rights.
 The app goes to `%LOCALAPPDATA%\Programs\RepoDex`.
 
 **Mac**: open `RepoDex-<version>-mac-arm64.dmg` and drag RepoDex to Applications.
-The app is not signed, so the first time, right click it and pick Open.
-If the Mac says the app is damaged, run this once:
+The app is signed but not notarised by Apple yet, so macOS stops it the first time.
+Open System Settings, Privacy & Security, and click Open Anyway. You only do this once.
+If you would rather use a terminal:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/RepoDex.app

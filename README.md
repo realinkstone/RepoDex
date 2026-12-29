@@ -41,7 +41,7 @@
 | **Blocks** builds a source by clicking on the page | **History** shows what broke, what got fixed and what is flaky | **Console** runs JavaScript inside a source |
 | **Playground** runs any method and marks bad fields | **Alerts** by desktop notice, ntfy or Discord | **Selectors** tries CSS on any page |
 
-Also inside: git, a hidden browser with a window to pass bot checks by hand, and a command palette on Ctrl+K.
+Also inside: git, a hidden browser with a window to pass bot checks by hand, a command palette on Ctrl+K, and a light and a dark theme.
 
 ## Download
 
@@ -51,7 +51,7 @@ Also inside: git, a hidden browser with a window to pass bot checks by hand, and
 | macOS on Apple chips | [Disk image](https://github.com/realinkstone/RepoDex/releases/latest) `.dmg` |
 | Debian and Ubuntu, x64 | [Package](https://github.com/realinkstone/RepoDex/releases/latest) `.deb` |
 
-The Mac app is not signed, so macOS warns you the first time. [Install notes](docs/INSTALL.md) cover that and Linux.
+The Mac app is signed but not notarised by Apple yet, so macOS asks you to allow it the first time. [Install notes](docs/INSTALL.md) cover that and Linux.
 The Windows and Linux windows have had little testing so far, so [open an issue](https://github.com/realinkstone/RepoDex/issues) if something breaks.
 
 ## From a terminal
