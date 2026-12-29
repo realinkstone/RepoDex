@@ -51,7 +51,6 @@ kotlin {
             implementation(libs.jsoup)
             val fx = libs.versions.javafx.get()
             listOf("base", "graphics", "controls", "media", "web", "swing").forEach { implementation("org.openjfx:javafx-$it:$fx:$fxPlatform") }
-            implementation("org.openjfx:jdk-jsobject:$fx")
             implementation(libs.kotlinx.serialization.json)
             runtimeOnly("org.slf4j:slf4j-nop:2.0.17")
         }
@@ -98,8 +97,8 @@ compose.desktop {
                 menuGroup = "Development"
                 shortcut = true
             }
-            // The page view of Blocks (JavaFX inside Swing) needs jdk.unsupported.desktop and jdk.jfr.
-            modules("java.net.http", "jdk.unsupported", "jdk.unsupported.desktop", "jdk.jfr", "jdk.httpserver", "java.desktop", "java.scripting", "jdk.xml.dom")
+            // The page view of Blocks (JavaFX inside Swing) needs jdk.unsupported.desktop, jdk.jfr and jdk.jsobject. Without the last one its native code ends the whole app on the first page.
+            modules("java.net.http", "jdk.unsupported", "jdk.unsupported.desktop", "jdk.jfr", "jdk.jsobject", "jdk.httpserver", "java.desktop", "java.scripting", "jdk.xml.dom")
         }
     }
 }

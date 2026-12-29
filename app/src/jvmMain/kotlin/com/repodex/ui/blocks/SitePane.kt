@@ -184,15 +184,17 @@ class FxPage {
 
         val shared: FxPage by lazy { FxPage() }
 
-        // Starts a web view and opens a line of text in it. The build runs this on the packed app, so a missing part of Java shows there.
+        // Starts a web view, opens a line of text in it and asks for its document, as the pane does. The build runs this on the packed app, so a missing part of Java shows there.
         fun works(): Boolean {
             val done = CountDownLatch(1)
             var title = ""
+            var root = ""
             return try {
                 val panel = JFXPanel()
                 Platform.runLater {
                     val made = WebView()
                     panel.scene = Scene(made)
+                    made.engine.documentProperty().addListener { _, _, doc -> if (doc != null) root = doc.documentElement.tagName }
                     made.engine.loadWorker.stateProperty().addListener { _, _, state ->
                         if (state == Worker.State.SUCCEEDED) {
                             title = made.engine.executeScript("document.title").toString()
@@ -201,7 +203,7 @@ class FxPage {
                     }
                     made.engine.loadContent("<title>ink</title><p>stone</p>")
                 }
-                done.await(60, TimeUnit.SECONDS) && title == "ink"
+                done.await(60, TimeUnit.SECONDS) && title == "ink" && root.equals("html", ignoreCase = true)
             } catch (error: Throwable) {
                 System.err.println("The page view did not start: $error")
                 false
