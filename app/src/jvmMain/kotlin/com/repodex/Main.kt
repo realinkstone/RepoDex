@@ -32,7 +32,6 @@ import androidx.compose.ui.window.rememberTrayState
 import androidx.compose.ui.window.rememberWindowState
 import com.repodex.cli.Cli
 import com.repodex.core.Alerts
-import com.repodex.core.Engine
 import com.repodex.core.PrefsStore
 import com.repodex.ui.AppState
 import com.repodex.ui.Ink
@@ -103,8 +102,7 @@ fun main(args: Array<String>) {
             Tray(icon, tray, tooltip = "RepoDex", onAction = { visible = true }) {
                 Item("Open RepoDex") { visible = true }
                 Item("Check all sources now") {
-                    val repo = PrefsStore.now.lastRepo?.let(::File) ?: return@Item
-                    runCatching { Engine.open(repo) }.onSuccess { app.checks.start(repo.absolutePath, it.sources) }
+                    app.checkEverything()
                 }
                 Item("Quit") { exitApplication() }
             }

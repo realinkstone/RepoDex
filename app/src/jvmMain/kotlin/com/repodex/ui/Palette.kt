@@ -64,7 +64,7 @@ private fun commands(app: AppState): List<Command> {
     list += Command("Open a folder", "Action", InkIcons.FolderOpen) { Files.pickFolder("Open a repository or source folder")?.let { app.open(it) } }
     if (opened?.isRepo == true) {
         list += Command("Check all sources", "Action", InkIcons.Seal, "${opened.sources.size} sources") {
-            app.checks.start(opened.path.absolutePath, opened.sources)
+            app.checkEverything()
             app.screen = Screen.CheckAll
         }
         list += Command("Update the repository", "Action", InkIcons.Sync) { app.scope.launch { app.notice = app.updateRepo() } }

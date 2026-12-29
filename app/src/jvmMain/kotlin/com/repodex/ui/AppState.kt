@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.repodex.core.AutoPull
 import com.repodex.core.CheckAll
 import com.repodex.core.ConsoleLog
 import com.repodex.core.Engine
@@ -25,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 // The screens on the left bar.
@@ -50,7 +52,7 @@ class AppState(val scope: CoroutineScope) {
     val console = ConsoleLog()
     val network = NetworkLog()
     val checks = CheckAll()
-    val schedule = Schedule(checks)
+    val schedule = Schedule(checks, ::freshen)
 
     private val openedState = MutableStateFlow<Opened?>(null)
     val opened: StateFlow<Opened?> = openedState.asStateFlow()
@@ -96,7 +98,26 @@ class AppState(val scope: CoroutineScope) {
         val keep = PrefsStore.now.lastSource?.let { id -> opened.sources.firstOrNull { it.entry.id == id } }
         select(keep ?: opened.sources.firstOrNull { it.file != null })
         screen = goTo ?: if (opened.isRepo) Screen.Sources else Screen.Playground
+        if (opened.isRepo) scope.launch { freshen(opened.path) }
         return true
+    }
+
+    // Pulls new commits from GitHub, but never under a running check or unsaved text.
+    private suspend fun freshen(folder: File) {
+        val quiet = { !checks.run.value.running && openFiles.none { it.dirty } }
+        if (PrefsStore.readOnly || !quiet()) return
+        val pulled = withContext(Dispatchers.IO) { runCatching { AutoPull.run(folder, quiet) }.getOrNull() } ?: return
+        if (openedState.value?.path == folder.absoluteFile) refresh()
+        notice = pulled
+    }
+
+    // Checks every source of the open repository, on its newest files.
+    fun checkEverything() {
+        val folder = openedState.value?.takeIf { it.isRepo }?.path ?: return
+        scope.launch {
+            freshen(folder)
+            openedState.value?.takeIf { it.path == folder }?.let { checks.start(folder.absolutePath, it.sources) }
+        }
     }
 
     // Downloads a repository into a new folder of its own, then opens it. Returns what happened.

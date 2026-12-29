@@ -10,7 +10,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 // Runs Check all on the last opened repository every few hours while RepoDex is open or in the tray.
-class Schedule(private val checks: CheckAll) {
+class Schedule(private val checks: CheckAll, private val freshen: suspend (File) -> Unit = {}) {
     private val next = MutableStateFlow<Long?>(null)
     val nextRun: StateFlow<Long?> = next.asStateFlow()
 
@@ -28,6 +28,7 @@ class Schedule(private val checks: CheckAll) {
             val due = if (last == 0L) (next.value ?: (System.currentTimeMillis() + 60_000)) else last + gap
             next.value = due
             if (System.currentTimeMillis() >= due && !checks.run.value.running) {
+                freshen(repo)
                 runCatching { Engine.open(repo) }.getOrNull()?.let { opened -> checks.start(repo.absolutePath, opened.sources)?.join() }
             }
             delay(30_000)

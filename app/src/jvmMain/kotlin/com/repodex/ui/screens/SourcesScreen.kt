@@ -105,7 +105,7 @@ fun SourcesScreen(app: AppState) {
                     KitButton("New source", InkIcons.Plus) { app.newSource = !app.newSource }
                 }
                 KitButton(if (shown.size == sources.size) "Check all" else "Check ${shown.size}", InkIcons.Play, primary = true, enabled = shown.isNotEmpty() && !run.running) {
-                    app.checks.start(repo.path.absolutePath, shown, partial = shown.size < sources.size)
+                    if (shown.size == sources.size) app.checkEverything() else app.checks.start(repo.path.absolutePath, shown, partial = true)
                     app.screen = Screen.CheckAll
                 }
             }

@@ -98,7 +98,7 @@ fun CheckAllScreen(app: AppState) {
                 KitButton("Stop", InkIcons.Stop) { app.checks.stop() }
             } else {
                 KitButton("Check all", InkIcons.Play, primary = true, enabled = repo != null) {
-                    repo?.let { app.checks.start(it.path.absolutePath, it.sources) }
+                    app.checkEverything()
                 }
             }
         }

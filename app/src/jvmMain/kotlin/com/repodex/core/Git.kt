@@ -1,6 +1,7 @@
 package com.repodex.core
 
 import java.io.File
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
 // What one git command printed and how it ended.
@@ -32,12 +33,14 @@ object Git {
             .redirectErrorStream(true)
             .apply { environment()["GIT_TERMINAL_PROMPT"] = "0" }
             .start()
-        val out = process.inputStream.bufferedReader().readText()
+        // Read beside the wait, because reading only ends when git does.
+        val out = CompletableFuture.supplyAsync { process.inputStream.bufferedReader().readText() }
         if (!process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
+            process.descendants().forEach { it.destroyForcibly() }
             process.destroyForcibly()
-            return GitResult(-1, out + "\ngit took too long and was stopped")
+            return GitResult(-1, "git took too long and was stopped")
         }
-        return GitResult(process.exitValue(), out.trimEnd())
+        return GitResult(process.exitValue(), out.get().trimEnd())
     }
 
     // False in a folder made with git init that has no commit yet.

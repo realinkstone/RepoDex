@@ -12,8 +12,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 // The headers a picture is asked for with: what the title returns, with its referer unless headers already name one.
 public object PictureHeaders {
@@ -47,11 +50,12 @@ internal object PictureBytes {
 }
 
 private const val CoverTries = 3
+private const val LazyPage = "boundless-lazy-page"
 private const val PictureTimeoutMillis = 20_000L
 private val SourceCheck.pictureWait: Long get() = minOf(PictureTimeoutMillis, options.rules.timeoutMillis)
 
-// How one cover answered. Unsure is a problem that says nothing about the source, such as a bot check or a slow line.
-// Referer is the address that made a refused cover load.
+// How one picture answered. Unsure is a problem that says nothing about the source, such as a bot check or a slow line.
+// Referer is the address that made a refused picture load.
 private class Shot(val url: String, val path: String, val problem: String?, val unsure: Boolean = false, val referer: String? = null)
 
 // One request with redirects followed, null when no answer came in time.
@@ -66,16 +70,38 @@ internal suspend fun SourceCheck.download(url: String, headers: Map<String, Stri
     response
 }
 
+// One picture to try: its address, what the app would send with it, and where in the result it was.
+private class Wanted(val url: String, val headers: Map<String, String>, val path: String)
+
 // Covers must load and not only look like addresses. A few spread over the page stand for all of them.
 // Gives false when they failed, so the caller does not wait on the same broken host again.
 internal suspend fun SourceCheck.covers(name: String, titles: List<JsonObject>, at: String = "results"): Boolean {
     val listed = titles.withIndex().filter { (_, item) -> text(item, "image").orEmpty().startsWith("http") }
     if (listed.isEmpty()) return true
     val picked = (0 until CoverTries).map { it * listed.size / CoverTries }.distinct().map { listed[it] }
-    val started = nowMillis()
-    val shots = coroutineScope {
-        picked.map { (index, item) -> async { shoot(item, if (titles.size == 1) "$at.image" else "$at[$index].image") } }.awaitAll()
+    return load(name, picked.map { (index, item) ->
+        Wanted(text(item, "image").orEmpty(), PictureHeaders.of(item), if (titles.size == 1) "$at.image" else "$at[$index].image")
+    }, "on every title")
+}
+
+// The first and the last page of an opened chapter must load, with the referer the chapter returns.
+internal suspend fun SourceCheck.pagePictures(name: String, chapter: JsonElement) {
+    val root = chapter as? JsonObject ?: return
+    val shared = PictureHeaders.of(root)
+    val pages = (root["pages"] as? JsonArray).orEmpty().mapIndexedNotNull { i, page ->
+        val own = page as? JsonObject
+        val url = (page as? JsonPrimitive)?.contentOrNull ?: text(own, "url")
+        // A lazy page has no address until the reader asks for it.
+        if (url == null || !url.startsWith("http") || LazyPage in url) return@mapIndexedNotNull null
+        val headers = PictureHeaders.of(own)
+        Wanted(url, if (headers.names("referer")) headers else shared + headers, "pages[$i]")
     }
+    if (pages.isNotEmpty()) load(name, listOf(pages.first(), pages.last()).distinctBy { it.url }, "next to pages")
+}
+
+private suspend fun SourceCheck.load(name: String, picked: List<Wanted>, where: String): Boolean {
+    val started = nowMillis()
+    val shots = coroutineScope { picked.map { async { shoot(it, where) } }.awaitAll() }
     val millis = nowMillis() - started
     val bad = shots.filter { it.problem != null }
     if (bad.isEmpty()) {
@@ -92,10 +118,11 @@ internal suspend fun SourceCheck.covers(name: String, titles: List<JsonObject>, 
     return !none
 }
 
-private suspend fun SourceCheck.shoot(item: JsonObject, path: String): Shot {
-    val url = text(item, "image").orEmpty()
+private suspend fun SourceCheck.shoot(wanted: Wanted, where: String): Shot {
+    val url = wanted.url
+    val path = wanted.path
     val host = HostRules.hostOf(url) ?: url
-    val headers = PictureHeaders.withAgent(PictureHeaders.of(item), options.rules.userAgent)
+    val headers = PictureHeaders.withAgent(wanted.headers, options.rules.userAgent)
     val response = try {
         download(url, headers)
     } catch (cancel: CancellationException) {
@@ -116,7 +143,7 @@ private suspend fun SourceCheck.shoot(item: JsonObject, path: String): Shot {
             null
         }
         if (again != null && loaded(again)) {
-            return Shot(url, path, "$host answers ${response.status} without the site's address. Return referer: '$site' on every title", referer = site)
+            return Shot(url, path, "$host answers ${response.status} without the site's address. Return referer: '$site' $where", referer = site)
         }
     }
     val check = BotCheck.kindOf(asExchange(url, headers, response))

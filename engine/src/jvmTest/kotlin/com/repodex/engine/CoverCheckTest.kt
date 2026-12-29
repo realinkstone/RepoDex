@@ -24,13 +24,13 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class CoverCheckTest {
-    // The site answers as usual and every address under /c/ answers what the test says.
-    private class PictureWeb(private val picture: suspend (HttpRequest) -> RawResponse) : Transport {
+    // The site answers as usual and every address under /c/, or another folder, answers what the test says.
+    private class PictureWeb(private val folder: String = "/c/", private val picture: suspend (HttpRequest) -> RawResponse) : Transport {
         private val site = FakeWeb(GoodWeb)
         val asked = mutableListOf<HttpRequest>()
 
         override suspend fun send(request: HttpRequest): RawResponse {
-            if ("/c/" !in request.url) return site.send(request)
+            if (folder !in request.url) return site.send(request)
             synchronized(asked) { asked += request }
             return picture(request)
         }
@@ -155,5 +155,37 @@ class CoverCheckTest {
         assertEquals(mapOf("referer" to "https://b.org/"), PictureHeaders.of(item))
         assertEquals(mapOf("Referer" to "https://a.org/"), PictureHeaders.of(buildJsonObject { put("referer", "https://a.org/") }))
         assertEquals(emptyMap(), PictureHeaders.of(null))
+    }
+
+    private val twoPages = GoodSource.replace("pages: [base + '/p/' + chapterId + '/1.jpg']", "pages: [1, 2, 3].map(n => base + '/p/' + chapterId + '/' + n + '.jpg')")
+
+    @Test
+    fun `the first and last page of a chapter must load`(): Unit = runBlocking {
+        val web = PictureWeb("/p/") { good }
+        assertEquals(Outcome.Pass, check(web, twoPages).step("newest pages").outcome)
+        assertEquals(listOf("1.jpg", "3.jpg"), web.asked.map { it.url.substringAfterLast('/') }.sorted())
+        val gone = check(PictureWeb("/p/") { answer(404, "gone") }, twoPages).step("newest pages")
+        assertEquals(Outcome.Fail, gone.outcome)
+        assertEquals("none of 2 load: example.org answers 404", gone.detail)
+        val one = check(PictureWeb("/p/") { if ("/3" in it.url) answer(404, "gone") else good }, twoPages).step("newest pages")
+        assertEquals(Outcome.Warn, one.outcome)
+    }
+
+    @Test
+    fun `pages are asked for with the referer of the chapter`(): Unit = runBlocking {
+        val web = PictureWeb("/p/") { if (it.headers["Referer"] == "https://example.org/") good else answer(403, "no") }
+        val without = check(web, twoPages).step("newest pages")
+        assertEquals(Outcome.Fail, without.outcome)
+        assertTrue("Return referer: 'https://example.org/' next to pages" in without.detail, without.detail)
+        val fixed = twoPages.replace("return { id: chapterId,", "return { referer: base + '/', id: chapterId,")
+        assertEquals(Outcome.Pass, check(web, fixed).step("newest pages").outcome)
+    }
+
+    @Test
+    fun `pages behind a bot check are a warning and lazy pages are skipped`(): Unit = runBlocking {
+        val behind = check(PictureWeb("/p/") { answer(403, "<title>Just a moment...</title>", "cf-mitigated" to "challenge") }, twoPages)
+        assertEquals(Outcome.Warn, behind.step("newest pages").outcome)
+        val lazy = GoodSource.replace("base + '/p/' + chapterId + '/1.jpg'", "'https://boundless-lazy-page/1'")
+        assertTrue(check(PictureWeb("/p/") { good }, lazy).steps.none { it.name == "newest pages" })
     }
 }

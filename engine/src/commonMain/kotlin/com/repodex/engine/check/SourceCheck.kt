@@ -188,7 +188,9 @@ public class SourceCheck(
                     val count = (result.value as? JsonArray)?.size ?: ((result.value as? JsonObject)?.get("pages") as? JsonArray)?.size ?: 0
                     val what = if (video) "$count videos" else if (prose) "text" else "$count pages"
                     record(name, issues, result.millis, "$label, $what")
-                    if (name != "open oldest") opened = issues.none { it.severity == Severity.Fail }
+                    val fine = issues.none { it.severity == Severity.Fail }
+                    if (name != "open oldest") opened = fine
+                    if (fine && !video && !prose) pagePictures("${name.removePrefix("open ")} pages", result.value)
                 }
                 is CallResult.Failure -> notes += "$label: ${result.message}"
                 is CallResult.Missing -> return add(name, Outcome.Fail, "$method is missing")
