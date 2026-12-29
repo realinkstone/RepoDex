@@ -43,6 +43,7 @@ import com.repodex.core.Report
 import com.repodex.core.RowStatus
 import com.repodex.core.RunRow
 import com.repodex.core.SourceFilter
+import com.repodex.core.took
 import com.repodex.ui.AppState
 import com.repodex.ui.Body
 import com.repodex.ui.Choice
@@ -96,7 +97,7 @@ fun CheckAllScreen(app: AppState) {
                 Stat("Newly broken", rows.count { it.change == Change.NewlyBroken }.toString(), Modifier.weight(1f), Ink.Bad)
                 Stat("Broken", rows.count { it.report?.outcome == Outcome.Fail }.toString(), Modifier.weight(1f), Ink.Bad)
                 Stat("Fixed", rows.count { it.change == Change.Fixed }.toString(), Modifier.weight(1f), Ink.Ok)
-                Stat(if (run.running) "Running, ${prefs.parallel} at once" else "Time", if (run.running) rows.count { it.status == RowStatus.Running }.toString() else seconds(run), Modifier.weight(1f))
+                Stat(if (run.running) "Running, ${prefs.parallel} at once" else "Time", if (run.running) rows.count { it.status == RowStatus.Running }.toString() else time(run), Modifier.weight(1f))
                 Stat("Waiting", rows.count { it.status == RowStatus.Waiting }.toString(), Modifier.weight(1f))
             }
             if (rows.isNotEmpty()) {
@@ -161,7 +162,7 @@ private fun RowLine(app: AppState, row: RunRow, onClick: () -> Unit) {
             val open = row.entry.id in app.passing
             KitButton(if (open) "Window open" else "Pass check", Icons.Outlined.VerifiedUser, Modifier.padding(horizontal = 8.dp), primary = true, enabled = !open) { passCheck(app, row) }
         }
-        Mono(report?.let { "%.1f s".format(it.millis / 1000.0) } ?: "", Modifier.width(60.dp), color = Ink.Text2)
+        Mono(report?.let { if (it.millis < 60_000) "%.1fs".format(it.millis / 1000.0) else took(it.millis) } ?: "", Modifier.width(60.dp), color = Ink.Text2)
     }
 }
 
@@ -317,5 +318,5 @@ private fun order(row: RunRow): Int = when {
     else -> 6
 }
 
-private fun seconds(run: com.repodex.core.RunState): String =
-    if (run.finishedAt > run.startedAt) "${(run.finishedAt - run.startedAt) / 1000} s" else "-"
+private fun time(run: com.repodex.core.RunState): String =
+    if (run.finishedAt > run.startedAt) took(run.finishedAt - run.startedAt) else "-"

@@ -4,18 +4,24 @@ A check runs a source the way an app would and reports every problem.
 
 ## Full check
 
-Every feed (up to 12), page 1 and page 2 of browse, search, a genre filter, each setting value, details, the newest and the oldest chapter, chapter pages, chapter dates, related titles and the icon.
+Every feed (up to 12), page 1 and page 2 of browse, search, a genre filter, each setting value, covers (up to three from Browse, from each setting that changes them, and the one in details), details, the newest and the oldest chapter, chapter pages, chapter dates, related titles and the icon.
 Each step waits 400 ms, so sites are not flooded. A source has 300 seconds in all.
 
 ## Quick check
 
-Load, one feed, search, details, chapters and one chapter.
+Load, one feed, its covers, search, details, chapters and one chapter.
 
 ## Outcomes
 
 - `Pass`: everything worked.
 - `Warn`: it works, with small problems such as missing descriptions or empty genres.
 - `Fail`: a step a person needs is broken.
+
+## Covers
+
+A cover must load as a picture, with the `headers` and `referer` the title returns.
+None of them loading is a failure, one missing is a warning, and so are covers that are only slow or behind a bot check.
+"Return referer: ..." means the picture loads once the site's address is sent, so return that `referer` on every title and in `mangaInfo`.
 
 ## Check all
 

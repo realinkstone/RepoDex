@@ -73,6 +73,9 @@ internal object ChallengeWaiter {
     // A page that moves on can drop the answer to a script, so a window is asked again after this.
     private val AnswerLimit = 2.seconds
 
+    // How many looks in a row must find the title of the site on a page still being read.
+    private const val SiteLooks = 4
+
     // Waits while the page shows a bot check, up to the budget.
     suspend fun settle(page: RenderPage, budget: Duration = ChallengeSettleBudget) {
         val clock = TimeSource.Monotonic.markNow()
@@ -112,6 +115,8 @@ internal object ChallengeWaiter {
     // the site, so the rest of that page is not waited for. A window that never showed a check stays for the person to close.
     private suspend fun awaitPassed(window: RenderPage) {
         var seen = false
+        val checkTitles = mutableSetOf<String>()
+        var looks = 0
         while (true) {
             val answer = withTimeoutOrNull(AnswerLimit) {
                 try {
@@ -122,9 +127,17 @@ internal object ChallengeWaiter {
                     null
                 }
             }
-            if (answer != null && answer.flag("read")) {
-                if (answer.flag("check")) seen = true else if (seen) return
+            if (answer?.flag("passed") == true) return
+            val title = answer?.text("title").orEmpty()
+            if (answer?.flag("check") == true) {
+                seen = true
+                checkTitles += title
+            } else if (seen && answer?.flag("read") == true) {
+                return
             }
+            // The scripts of a site can hold its page blank for long. A title that is not the one of the check, and stays, is the site.
+            looks = if (seen && title.isNotEmpty() && title !in checkTitles) looks + 1 else 0
+            if (looks >= SiteLooks) return
             delay(PollInterval)
         }
     }
@@ -153,13 +166,16 @@ internal object ChallengeWaiter {
 
     // Goes by what the page holds and not by its address, which can keep the mark of a check after it was passed. A site can
     // give the check a title of its own, so its script counts too, and a page still being read may not have come to it yet.
+    // The check of Alibaba passes by itself, often before the first look, and leaves a cookie that tells.
     private const val WINDOW_SCRIPT = """
         (function () {
           var check = /^just a moment|^making sure you|^vercel security checkpoint|^attention required! \| cloudflare|^ddos-guard/i.test(document.title || '')
             || !!window._cf_chl_opt
-            || !!document.querySelector('script[src*="/orchestrate/chl_"], script[src*="challenge-assets/challenge.js"]');
+            || !!document.querySelector('script[src*="/orchestrate/chl_"], script[src*="challenge-assets/challenge.js"]')
+            || !!document.querySelector('script[name^="aliyunwaf"], meta[name^="aliyun_waf"], #renderData');
           var read = document.readyState !== 'loading' && location.href !== 'about:blank';
-          return btoa(JSON.stringify({ check: check, read: read }));
+          var passed = !check && !!document.title && /(^|; )acw_sc__v2=/.test(document.cookie);
+          return btoa(unescape(encodeURIComponent(JSON.stringify({ check: check, read: read, passed: passed, title: document.title || '' }))));
         })()
     """
 }

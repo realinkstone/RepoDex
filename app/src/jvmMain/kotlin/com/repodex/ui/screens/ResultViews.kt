@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,7 +25,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,10 +37,14 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import com.repodex.engine.check.PictureHeaders
+import com.repodex.engine.net.HttpRules
 import com.repodex.engine.runtime.CallResult
 import com.repodex.engine.runtime.LogLevel
 import com.repodex.engine.shape.Severity
+import com.repodex.core.PrefsStore
 import com.repodex.core.SourceSession
 import com.repodex.ui.AppState
 import com.repodex.ui.Body
@@ -167,13 +174,31 @@ private fun IssuesView(result: PlayResult) {
 
 @Composable
 fun SourceImage(url: String?, referer: String?, modifier: Modifier, crop: Boolean = true) {
+    SourceImage(url, if (referer == null) emptyMap() else mapOf("Referer" to referer), modifier, crop)
+}
+
+// A picture asked for with the headers its title returns, the way the apps ask. TellFailure writes on the box when it does not load.
+@Composable
+fun SourceImage(url: String?, headers: Map<String, String>, modifier: Modifier, crop: Boolean = true, tellFailure: Boolean = false) {
     val context = LocalPlatformContext.current
-    val request = remember(url, referer) {
-        ImageRequest.Builder(context).data(url).apply {
-            if (referer != null) httpHeaders(NetworkHeaders.Builder().set("Referer", referer).build())
-        }.build()
+    val agent = PrefsStore.now.userAgent.ifBlank { HttpRules.IphoneWebViewAgent }
+    val request = remember(url, headers, agent) {
+        val sent = NetworkHeaders.Builder().apply { PictureHeaders.withAgent(headers, agent).forEach { (name, value) -> set(name, value) } }.build()
+        // A picture kept from before, or from a request with other headers, would hide that it no longer loads.
+        ImageRequest.Builder(context).data(url).httpHeaders(sent).memoryCacheKeyExtra("headers", headers.toString())
+            .diskCachePolicy(if (tellFailure) CachePolicy.DISABLED else CachePolicy.ENABLED).build()
     }
-    AsyncImage(request, null, modifier.background(Ink.Neutral), contentScale = if (crop) ContentScale.Crop else ContentScale.FillWidth)
+    var failed by remember(request) { mutableStateOf(false) }
+    if (failed && tellFailure) {
+        // A page of a chapter has no height of its own until it loads.
+        Box(modifier.heightIn(min = 60.dp).background(Ink.Bad.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) { Mono("didn't load", color = Ink.Bad) }
+        return
+    }
+    AsyncImage(
+        request, null, modifier.background(Ink.Neutral),
+        onError = { failed = true },
+        contentScale = if (crop) ContentScale.Crop else ContentScale.FillWidth,
+    )
 }
 
 @Composable
@@ -213,14 +238,14 @@ fun describe(value: JsonElement): String = when {
 }
 
 @Composable
-fun Cover(image: String?, title: String, modifier: Modifier = Modifier, referer: String? = null, onClick: () -> Unit) {
+fun Cover(image: String?, title: String, modifier: Modifier = Modifier, headers: Map<String, String> = emptyMap(), onClick: () -> Unit) {
     Column(modifier.clip(Corner).clickable(onClick = onClick).padding(2.dp)) {
         if (image.isNullOrBlank() || !image.startsWith("http")) {
             Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(Corner).background(Ink.Bad.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
                 Mono(if (image.isNullOrBlank()) "no image" else "not a full address", color = Ink.Bad)
             }
         } else {
-            SourceImage(image, referer, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(Corner))
+            SourceImage(image, headers, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(Corner), tellFailure = true)
         }
         Body(title, Modifier.padding(top = 4.dp).widthIn(max = 160.dp), maxLines = 2)
     }

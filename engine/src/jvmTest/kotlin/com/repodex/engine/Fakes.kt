@@ -70,7 +70,11 @@ class Source {
 module.exports = { Source };
 """
 
+// The first bytes of a GIF, enough to count as a picture.
+const val Picture = "GIF89a"
+
 val GoodWeb: Map<String, Pair<Int, String>> = buildMap {
+    for (id in listOf("a1", "b2", "c3")) put("https://example.org/c/$id.jpg", 200 to Picture)
     for (page in 1..2) {
         for (q in listOf("", "Alpha", "Bravo", "zzqxkvjwpl")) {
             val body = if (q == "zzqxkvjwpl") "[]" else if (page == 1) """[{"id":"a1","name":"Alpha Story"},{"id":"b2","name":"Bravo Story"}]""" else """[{"id":"c3","name":"Charlie Story"}]"""

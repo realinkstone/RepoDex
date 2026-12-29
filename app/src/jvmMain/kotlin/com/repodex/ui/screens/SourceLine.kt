@@ -45,6 +45,7 @@ import com.repodex.engine.repo.LocalSource
 import com.repodex.core.Opened
 import com.repodex.core.SourceFiles
 import com.repodex.core.SourceFilter
+import com.repodex.core.took
 import com.repodex.ui.AppState
 import com.repodex.ui.Body
 import com.repodex.ui.Corner
@@ -192,7 +193,7 @@ private fun Details(s: LocalSource, report: SourceReport?) {
             }
         }
         if (report != null) {
-            Label("Last check, ${ago(report.startedAt)}, ${report.millis / 1000} s", Modifier.padding(top = 4.dp))
+            Label("Last check, ${ago(report.startedAt)}, ${took(report.millis)}", Modifier.padding(top = 4.dp))
             report.steps.filter { it.outcome == Outcome.Fail || it.outcome == Outcome.Warn }.take(6).forEach { step ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Pill(if (step.outcome == Outcome.Fail) "fail" else "warn", if (step.outcome == Outcome.Fail) Tone.Bad else Tone.Warn)

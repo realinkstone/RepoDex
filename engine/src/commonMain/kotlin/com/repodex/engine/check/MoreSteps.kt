@@ -1,7 +1,5 @@
 package com.repodex.engine.check
 
-import com.repodex.engine.net.HttpRequest
-import com.repodex.engine.net.resolveUrl
 import com.repodex.engine.nowMillis
 import com.repodex.engine.runtime.CallResult
 import com.repodex.engine.runtime.EngineHost
@@ -46,7 +44,8 @@ internal suspend fun SourceCheck.halves(js: SourceRuntime) {
 }
 
 // Every select and toggle setting is tried with its other values on the first page of Browse.
-internal suspend fun SourceCheck.settingValues(js: SourceRuntime, feed: String) {
+// Usual holds the titles without a setting, or null when their covers do not load anyway.
+internal suspend fun SourceCheck.settingValues(js: SourceRuntime, feed: String, usual: List<JsonObject>?) {
     val tries = entryOf.settingsSchema.flatMap { field ->
         val key = field.key ?: return@flatMap emptyList()
         val now = (field.default as? JsonPrimitive)?.content
@@ -61,6 +60,11 @@ internal suspend fun SourceCheck.settingValues(js: SourceRuntime, feed: String) 
         val name = "setting $label = $value"
         val got = call(js, name, "getSearchResults", listOf(request(feed = feed)), ShapeCheck::searchResults)
         if (got != null && results(got).isEmpty()) change(name, Outcome.Warn, "Browse shows no titles with this value")
+        // A setting such as Cover quality hands out other pictures, and those must load too.
+        if (usual != null) {
+            val pictures = usual.mapNotNull { text(it, "image") }.toSet()
+            covers("covers with $label = $value", results(got).filter { text(it, "image") !in pictures })
+        }
         tryHost.set(key, null)
     }
 }
@@ -74,17 +78,9 @@ internal fun SourceCheck.settingsRead() {
 
 // The repository icon must load as a picture.
 internal suspend fun SourceCheck.icon() {
-    var url = entryOf.iconUrl ?: return add("icon", Outcome.Warn, "versioning.json has no iconUrl")
+    val url = entryOf.iconUrl ?: return add("icon", Outcome.Warn, "versioning.json has no iconUrl")
     val started = nowMillis()
-    val answer = runCatching {
-        var response = options.transport.send(HttpRequest(url))
-        var hops = 0
-        while (response.status in 300..399 && hops++ < 5) {
-            url = resolveUrl(url, response.headers["location"] ?: break)
-            response = options.transport.send(HttpRequest(url))
-        }
-        response
-    }
+    val answer = runCatching { download(url) ?: error("no answer in time") }
     val millis = nowMillis() - started
     val response = answer.getOrElse { return add("icon", Outcome.Warn, "could not load: ${it.message}", millis) }
     val type = response.headers["content-type"].orEmpty()

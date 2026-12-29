@@ -4,6 +4,10 @@ import com.repodex.engine.check.Outcome
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.time.Duration.Companion.seconds
+
+// How long something took, such as 41s, 38m 41s or 1h 5m 5s.
+fun took(millis: Long): String = (millis / 1000).seconds.toString()
 
 // Writes a run as Markdown, ready to paste into an issue or a chat.
 object Report {
@@ -14,7 +18,7 @@ object Report {
         val broken = reports.count { it.outcome == Outcome.Fail }
         appendLine("# Source check, ${time.format(Instant.ofEpochMilli(state.startedAt).atZone(ZoneId.systemDefault()))}")
         appendLine()
-        appendLine("${reports.size - broken} working, $broken broken, ${(state.finishedAt - state.startedAt) / 1000} s")
+        appendLine("${reports.size - broken} working, $broken broken, ${took(state.finishedAt - state.startedAt)}")
         val groups = state.rows.filter { it.report != null && it.report.outcome != Outcome.Pass }.groupBy { it.change ?: Change.Working }
         for (change in Change.entries) {
             val rows = groups[change] ?: continue

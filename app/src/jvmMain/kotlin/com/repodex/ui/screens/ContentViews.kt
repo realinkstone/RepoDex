@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.repodex.engine.check.PictureHeaders
 import com.repodex.ui.Body
 import com.repodex.ui.Choice
 import com.repodex.ui.Corner
@@ -57,7 +58,7 @@ fun TitleGrid(value: JsonElement, hasNext: Boolean, onNext: () -> Unit, onPick: 
     val titles = value.list("results")
     LazyVerticalGrid(GridCells.Adaptive(120.dp), Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(titles) { item ->
-            Cover(item.str("image") ?: item.str("coverURL"), item.str("title") ?: "(no title)", referer = item.str("referer")) { item.str("mangaId")?.let(onPick) }
+            Cover(item.str("image") ?: item.str("coverURL"), item.str("title") ?: "(no title)", headers = PictureHeaders.of(item as? JsonObject)) { item.str("mangaId")?.let(onPick) }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -89,7 +90,7 @@ fun GenreList(value: JsonElement, onPick: (String) -> Unit) {
 fun DetailsView(value: JsonElement, onChapters: () -> Unit, onVolumes: (String) -> Unit) {
     val info = (value as? JsonObject)?.get("mangaInfo")
     Row(Modifier.verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        SourceImage(info.str("image"), null, Modifier.width(170.dp).aspectRatio(2f / 3f).clip(Corner))
+        SourceImage(info.str("image"), PictureHeaders.of(info as? JsonObject), Modifier.width(170.dp).aspectRatio(2f / 3f).clip(Corner), tellFailure = true)
         Column(Modifier.weight(1f)) {
             Body(info.str("title") ?: "(no title in details)")
             Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -140,12 +141,13 @@ fun PagesView(value: JsonElement, referer: String?, prose: Boolean) {
             Column(Modifier.verticalScroll(rememberScrollState()).widthIn(max = 760.dp)) { Body(value.str("text") ?: "(no text)") }
         }
     }
+    val headers = PictureHeaders.of(value as? JsonObject).ifEmpty { if (referer == null) emptyMap() else mapOf("Referer" to referer) }
     val pages = value.list("pages").mapNotNull { (it as? JsonPrimitive)?.content ?: it.str("url") }
     LazyColumn(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         itemsIndexed(pages) { i, url ->
             Column(Modifier.widthIn(max = 720.dp)) {
                 Mono("${i + 1}  $url", color = Ink.Text3, maxLines = 1)
-                SourceImage(url, referer, Modifier.fillMaxWidth(), crop = false)
+                SourceImage(url, headers, Modifier.fillMaxWidth(), crop = false, tellFailure = true)
             }
         }
     }

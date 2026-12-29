@@ -16,6 +16,7 @@ import com.repodex.engine.browser.RenderRequest
 import kotlin.time.Duration.Companion.seconds
 import com.repodex.core.Workspaces
 import com.repodex.core.repoFolder
+import com.repodex.core.took
 import com.repodex.core.SourceFiles
 import com.repodex.core.PrefsStore
 import com.repodex.core.RowStatus
@@ -129,7 +130,7 @@ object Cli {
             println(json.encodeToString(ListSerializer(SourceReport.serializer()), reports))
         } else {
             val broken = reports.count { it.outcome == Outcome.Fail }
-            println("${reports.size - broken} working, $broken broken, ${(state.finishedAt - state.startedAt) / 1000} s")
+            println("${reports.size - broken} working, $broken broken, ${took(state.finishedAt - state.startedAt)}")
         }
         if (reports.any { it.outcome == Outcome.Fail }) 1 else 0
     }

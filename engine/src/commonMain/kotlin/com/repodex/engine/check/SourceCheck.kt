@@ -94,6 +94,7 @@ public class SourceCheck(
         val browse = call(js, "browse", "getSearchResults", listOf(request(feed = browseFeed)), ShapeCheck::searchResults)
         val titles = results(browse)
         if (browse != null && titles.isEmpty()) change("browse", Outcome.Fail, "no titles on the first page")
+        val coversLoad = covers("covers", titles)
         if (depth == CheckDepth.Full) {
             pageTwo(js, "browse page 2", request(feed = browseFeed), browse)
             feeds.drop(1).take(MaxFeeds).forEach { feed ->
@@ -113,11 +114,14 @@ public class SourceCheck(
             val none = call(js, "search for nothing", "getSearchResults", listOf(request(title = "zzqxkvjwpl")), ShapeCheck::searchResults)
             if (none == null) change("search for nothing", Outcome.Fail, "threw instead of returning an empty list")
             halves(js)
-            settingValues(js, browseFeed)
+            settingValues(js, browseFeed, titles.takeIf { coversLoad })
         }
         val mangaId = first?.let { text(it, "mangaId") } ?: return
         val details = call(js, "details", "getMangaDetails", listOf(JsonPrimitive(mangaId)), ShapeCheck::details)
         val info = (details as? JsonObject)?.get("mangaInfo") as? JsonObject
+        // The same picture was already tried with Browse, so only another address or other headers are worth a request.
+        val otherCover = text(info, "image") != text(first, "image") || PictureHeaders.of(info) != PictureHeaders.of(first)
+        if (info != null && coversLoad && otherCover) covers("details cover", listOf(info), "mangaInfo")
         val prose = entry.isProse || (entry.medium == "both" && text(info, "medium") == "novel")
         val chapters = call(js, "chapters", "getChapters", listOf(JsonPrimitive(mangaId)), ShapeCheck::chapters) as? JsonArray
         if (chapters != null) open(js, mangaId, chapters, prose)

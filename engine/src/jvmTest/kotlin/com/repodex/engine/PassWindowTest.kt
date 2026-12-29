@@ -37,6 +37,9 @@ private class FakeWindow(private vararg val states: String?) : RenderPage {
 private const val Check = """{"check":true,"read":true}"""
 private const val Moving = """{"check":false,"read":false}"""
 private const val Site = """{"check":false,"read":true}"""
+private const val Asked = """{"check":true,"read":true,"title":"Ingresando a NOVA..."}"""
+private const val AskedAgain = """{"check":false,"read":false,"title":"Ingresando a NOVA..."}"""
+private const val LetIn = """{"check":false,"read":false,"title":"NOVA"}"""
 
 class PassWindowTest {
     @Test
@@ -44,6 +47,22 @@ class PassWindowTest {
         val window = FakeWindow(Moving, Check, Check, Moving, Site)
         assertTrue(withTimeout(5_000) { ChallengeWaiter.personDone(window) { awaitCancellation() } })
         assertEquals(5, window.looks)
+    }
+
+    @Test
+    fun `a page its scripts hold blank is known by its own title`(): Unit = runBlocking {
+        assertTrue(withTimeout(5_000) { ChallengeWaiter.personDone(FakeWindow(Asked, Moving, LetIn)) { awaitCancellation() } })
+    }
+
+    @Test
+    fun `a check that is read again slowly is not taken for the site`(): Unit = runBlocking {
+        assertNull(withTimeoutOrNull(2_500) { ChallengeWaiter.personDone(FakeWindow(Asked, AskedAgain)) { awaitCancellation() } })
+    }
+
+    @Test
+    fun `a check that passed by itself before the first look closes the window`(): Unit = runBlocking {
+        val passed = """{"check":false,"read":false,"passed":true,"title":"17K"}"""
+        assertTrue(withTimeout(5_000) { ChallengeWaiter.personDone(FakeWindow(Moving, passed)) { awaitCancellation() } })
     }
 
     @Test
