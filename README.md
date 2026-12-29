@@ -26,9 +26,7 @@
 
 ## Inkstone only, on purpose
 
-RepoDex does one format and nothing else.
-
-| | |
+| One format | Nothing else |
 | --- | --- |
 | **No Java extensions** | It does not open JAR or APK files, and has no Keiyoushi compatibility layer. |
 | **One engine** | Sources run in QuickJS with the app functions, cheerio and CryptoJS the Inkstone app gives them. |
