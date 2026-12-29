@@ -189,6 +189,8 @@ class PassCheckTest {
         assertTrue(r.needsPass)
         assertEquals("https://search.17k.com/search.xhtml?c.q=a", r.passAt)
         assertNull(report("Kagane: Cloudflare's check was not cleared").passAt)
+        val older = report("blocked", botChecks = listOf("https://www.saiyanmanga.com/", "https://www.saiyanmanga.com/manga-list/latest-manga"))
+        assertEquals("https://www.saiyanmanga.com/manga-list/latest-manga", older.passAt)
     }
 
     @Test
@@ -213,5 +215,12 @@ class CheckRunnerTest {
         assertEquals(2, reports.size)
         assertEquals("time", reports.first { it.sourceId == "busy" }.steps.single().name, reports.first { it.sourceId == "busy" }.steps.toString())
         assertTrue(reports.first { it.sourceId == "good" }.outcome != Outcome.Fail)
+    }
+
+    @Test
+    fun `the page that verifies the browser is not taken for the site`() {
+        val page = "<html><head><title>One moment, please...</title></head><body>Please wait while your request is being verified...</body></html>"
+        assertEquals("status 200, a page that verifies the browser", com.repodex.engine.browser.ChallengeCheck.reason(200, emptyMap(), page))
+        assertNull(com.repodex.engine.browser.ChallengeCheck.reason(200, emptyMap(), "<title>One Moment, Please</title><p>Chapter 1</p>"))
     }
 }

@@ -54,8 +54,10 @@ public data class SourceReport(
         get() = outcome == Outcome.Fail && (botChecks.isNotEmpty() || steps.any { it.outcome == Outcome.Fail && BotCheck.inText(it.detail) })
 
     // The page to pass the check on: one the browser saw, else the first address in the failure, else null for the site itself.
+    // Older runs name the front page first, which may show no check, so a real page of the same host goes before it.
     public val passAt: String?
-        get() = botChecks.firstOrNull() ?: steps.firstOrNull { it.outcome == Outcome.Fail && BotCheck.inText(it.detail) }
+        get() = botChecks.firstOrNull { hostOf(it) == hostOf(botChecks.first()) && it.substringAfter("://").trimEnd('/').contains('/') }
+            ?: botChecks.firstOrNull() ?: steps.firstOrNull { it.outcome == Outcome.Fail && BotCheck.inText(it.detail) }
             ?.let { Regex("https?://[^\\s\"')]+").find(it.detail)?.value?.trimEnd('.', ',', ':') }
 
     public val summary: String

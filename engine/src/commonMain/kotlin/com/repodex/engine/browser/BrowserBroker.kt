@@ -74,8 +74,9 @@ public class BrowserBroker(
         val site = siteOf(request.pageUrl)
         return inLane(site) {
             var attempt = 0
+            var at = request.pageUrl
             while (true) {
-                val session = session(site, request)
+                val session = session(site, request, at)
                 val result = try {
                     withTimeout(request.timeout + 5.seconds) { PageFetcher.fetch(session.page, request) }
                 } catch (error: Throwable) {
@@ -93,6 +94,9 @@ public class BrowserBroker(
                 closeSession(site)
                 BrowserLog.say("the page of $site still shows a bot check, attempt ${attempt + 1} of 2")
                 if (attempt++ >= 1) throw ChallengeStillShowing(request.url)
+                // A site can guard its lists and leave its front page open, which then never shows the check. So the new page
+                // opens on the address that met it, and the check runs there.
+                if (siteOf(request.url) == site) at = request.url
             }
             @Suppress("UNREACHABLE_CODE")
             error("unreachable")
@@ -101,10 +105,13 @@ public class BrowserBroker(
 
     override suspend fun solve(url: String) {
         val person = solver ?: throw BrowserUnavailableException("This browser has no window for a person")
-        person.solve(url)
-        // What the person passed counts for new pages, so the kept page of that site starts over. Closing it takes no page
-        // slot, so a busy run does not hold up the person.
-        lane(siteOf(url)).withLock { closeSession(siteOf(url)) }
+        try {
+            person.solve(url)
+        } finally {
+            // What the person passed counts for new pages, so the kept page of that site starts over. Closing it takes no page
+            // slot, so a busy run does not hold up the person.
+            withContext(NonCancellable) { lane(siteOf(url)).withLock { closeSession(siteOf(url)) } }
+        }
     }
 
     // Closes the kept pages so the next request opens a fresh one.
@@ -118,7 +125,7 @@ public class BrowserBroker(
         scope.cancel()
     }
 
-    private suspend fun session(site: String, request: BrowserFetchRequest): Session {
+    private suspend fun session(site: String, request: BrowserFetchRequest, at: String): Session {
         stateLock.withLock { sessions[site] }?.let { kept ->
             kept.idle?.cancel()
             return kept
@@ -132,7 +139,7 @@ public class BrowserBroker(
         val page = newPage(null)
         try {
             try {
-                withTimeout(request.timeout) { loadWithRetry(page, request.pageUrl) }
+                withTimeout(request.timeout) { loadWithRetry(page, at) }
             } catch (_: TimeoutCancellationException) {
                 throw PageLoadException("The site did not finish loading, waited ${request.timeout.inWholeSeconds} seconds")
             }
@@ -144,6 +151,8 @@ public class BrowserBroker(
             BrowserLog.say("the page for $site is ready after ${started.elapsedNow().inWholeMilliseconds} ms")
         } catch (error: Throwable) {
             closeQuietly(page)
+            // The address of a page can carry the marks of its check, so the one asked for is given.
+            if (error is ChallengeStillShowing) throw ChallengeStillShowing(at)
             val message = error.message.orEmpty()
             if (UnreachableWords.any { message.contains(it) }) {
                 stateLock.withLock { unreachable[site] = TimeSource.Monotonic.markNow() to message }

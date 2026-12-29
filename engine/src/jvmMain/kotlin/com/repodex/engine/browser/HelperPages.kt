@@ -115,8 +115,10 @@ public class HelperChallengeSolver(private val helper: WebHelper, private val fa
         BrowserLog.say("a window is open for a person to pass the bot check at $site")
         var open = true
         try {
-            open = ChallengeWaiter.personDone(HelperRenderPage(helper, page)) { helper.awaitClosed(page) }
-            BrowserLog.say(if (open) "the bot check at $site was passed" else "the window for $site was closed")
+            val end = ChallengeWaiter.personDone(HelperRenderPage(helper, page)) { helper.awaitClosed(page) }
+            open = end != PassEnd.Closed
+            BrowserLog.say(end.words(site))
+            if (end == PassEnd.Refused) throw ChallengeStillShowing(url)
         } finally {
             // A wait that was called off closes the window too, so no empty window is left behind.
             if (open) {

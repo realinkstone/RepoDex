@@ -85,13 +85,15 @@ public class ChromeBrowser(private val program: File, private val profile: File)
             var open = true
             try {
                 val session = cdp.call("Target.attachToTarget", buildJsonObject { put("targetId", target); put("flatten", true) })["sessionId"].cdpText()
-                open = if (session == null) {
+                val end = if (session == null) {
                     gone.await()
-                    false
+                    PassEnd.Closed
                 } else {
                     ChallengeWaiter.personDone(ChromePage(this, cdp, target, session)) { gone.await() }
                 }
-                BrowserLog.say(if (open) "the bot check at $site was passed" else "the window for $site was closed")
+                open = end != PassEnd.Closed
+                BrowserLog.say(end.words(site))
+                if (end == PassEnd.Refused) throw ChallengeStillShowing(url)
             } finally {
                 stop()
                 if (open) withContext(NonCancellable) { runCatching { cdp.call("Target.closeTarget", buildJsonObject { put("targetId", target) }, seconds = 5) } }

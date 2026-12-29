@@ -58,7 +58,7 @@ public class SourceCheck(
         }
         network()
         val requests = synchronizedSeen().count { it.kind == ExchangeKind.Network || it.kind == ExchangeKind.Browser }
-        return SourceReport(entry.id, entry.name, entry.version, steps.toList(), nowMillis() - started, started, requests = requests, botChecks = stuck.distinct())
+        return SourceReport(entry.id, entry.name, entry.version, steps.toList(), nowMillis() - started, started, requests = requests, botChecks = stuck.distinctBy(::hostOf))
     }
 
     private suspend fun load(): SourceRuntime? {
@@ -210,9 +210,11 @@ public class SourceCheck(
         val checks = all.mapNotNull { exchange -> BotCheck.kindOf(exchange)?.let { it to exchange.request.url.substringAfter("://").substringBefore('/') } }.distinct()
         val bots = checks.filter { it.second !in passedHosts }.map { "${it.first} at ${it.second}" }
         val passed = checks.filter { it.second in passedHosts }.map { it.second }.distinct()
-        stuck += checks.filter { it.second !in passedHosts }.map { "https://${it.second}/" }
-        // The browser says where a check stayed when it gives up on one.
-        stuck += all.mapNotNull { it.note?.substringAfter("bot check is still showing at ", "")?.trim()?.takeIf { url -> url.startsWith("http") } }
+        // A person passes a check on the address that met it, as the front page of a site is often let through. A window can only
+        // open an address, so one that was read goes first, then where the browser gave up, then one that was sent something.
+        val gaveUp = all.mapNotNull { it.note?.substringAfter("bot check is still showing at ", "")?.trim()?.takeIf { url -> url.startsWith("http") } }
+        val (read, sent) = all.filter { BotCheck.kindOf(it) != null && hostOf(it.request.url) !in passedHosts }.partition { it.request.method == "GET" }
+        stuck += read.map { it.request.url } + gaveUp + sent.map { it.request.url }
         val throttled = all.count { it.status == 429 }
         val failed = all.count { it.kind == ExchangeKind.Failed }
         val detail = buildList {

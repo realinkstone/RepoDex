@@ -12,6 +12,7 @@ import com.repodex.core.History
 import com.repodex.core.RepoFetch
 import com.repodex.core.RepoTools
 import com.repodex.core.Browser
+import com.repodex.engine.browser.ChallengeStillShowing
 import com.repodex.engine.browser.RenderRequest
 import kotlin.time.Duration.Companion.seconds
 import com.repodex.core.Workspaces
@@ -183,9 +184,11 @@ object Cli {
     private fun solve(words: List<String>): Int = runBlocking {
         val broker = Browser.broker ?: return@runBlocking fail(Browser.missing ?: "No browser")
         val url = need(words, 1, "an address")
-        println("A window is open on $url. Pass the check and it closes by itself. If it shows no check, close it.")
+        println("A window is open on $url. Pass the check and it closes by itself, as it does when the site shows no check.")
         try {
             broker.solve(url)
+        } catch (_: ChallengeStillShowing) {
+            return@runBlocking fail("The check at $url runs by itself and did not let this browser in")
         } finally {
             broker.close()
         }
